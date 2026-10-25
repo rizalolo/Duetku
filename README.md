@@ -87,3 +87,13 @@ debts).
   gratis dan instan, tapi insight-nya template sederhana, bukan analisis mendalam.
 - Perbaikan tampilan: nominal besar tidak lagi turun baris/terpotong di layar sempit, chip kategori
   di form transaksi sekarang wrap 2 baris alih-alih "...".
+
+
+## Redesain tampilan (hanya UI — logika tidak diubah)
+- Font Bricolage Grotesque (judul & angka) + Figtree (teks); angka Rupiah memakai tabular figures.
+- Kartu utama (Arus Kas Bersih, Total Saldo) biru solid; aksen amber untuk koin, peringatan, dan "Keinginan".
+- Maskot Celi (SVG, 3 ekspresi) — src/components/ui/Celi.tsx.
+- Ikon kategori/dompet tampil sebagai ikon garis (Lucide) dalam chip biru. Data tetap menyimpan emoji;
+  pemetaan emoji -> ikon ada di src/components/ui/CategoryIcon.tsx. Emoji baru perlu ditambahkan ke sana.
+- Tombol "+" jadi tombol tengah navigasi bawah; "Lainnya" lewat avatar Celi di header Beranda.
+- Form transaksi: nominal pertama, mikrofon di samping nominal, tanggal & dompet satu baris, Simpan menempel di bawah.

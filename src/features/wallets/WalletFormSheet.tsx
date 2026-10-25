@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button } from '../../components/ui/Button'
+import { IconGlyph } from '../../components/ui/CategoryIcon'
 import type { Wallet } from '../../types'
 
 const ICON_OPTIONS = ['💵', '🏦', '💳', '👛', '🐷', '📱']
@@ -50,11 +51,11 @@ export function WalletFormSheet({ open, onClose, onSubmit, initial }: WalletForm
                 type="button"
                 key={opt}
                 onClick={() => setIcon(opt)}
-                className={`w-11 h-11 rounded-xl text-lg flex items-center justify-center border ${
+                className={`w-11 h-11 rounded-xl flex items-center justify-center border ${
                   icon === opt ? 'border-brand bg-brand-soft' : 'border-border bg-surface-raised'
                 }`}
               >
-                {opt}
+                <IconGlyph icon={opt} className="w-5 h-5 text-brand" />
               </button>
             ))}
           </div>

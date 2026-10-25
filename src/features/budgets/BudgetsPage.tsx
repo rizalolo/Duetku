@@ -1,16 +1,19 @@
 import { useState } from 'react'
-import { Plus, BarChart3, Pencil, Trash2 } from 'lucide-react'
+import { Plus, BarChart3, Pencil, Trash2, TrendingUp, TrendingDown } from 'lucide-react'
 import { budgetStatus, useBudgets } from './useBudgets'
 import { BudgetFormSheet } from './BudgetFormSheet'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { Celi } from '../../components/ui/Celi'
 import { useCategories } from '../categories/useCategories'
-import { dayOfMonth, formatRupiah, monthKey } from '../../lib/format'
+import { dayOfMonth, daysInMonth, formatRupiah, monthKey } from '../../lib/format'
 import type { BudgetProgress } from '../../types'
 
-const barColor = { ok: 'bg-income', warning: 'bg-brand', over: 'bg-expense' }
+const barColor = { ok: 'bg-brand', warning: 'bg-warn', over: 'bg-expense' }
+const trackColor = { ok: 'bg-brand-soft', warning: 'bg-warn-soft', over: 'bg-expense-soft' }
+const statusText = { ok: 'text-text-muted', warning: 'text-warn-text', over: 'text-expense' }
 
-export function BudgetsPage({ embedded = false }: { embedded?: boolean }) {
+export function BudgetsPage() {
   const month = monthKey()
   const { budgets, daysLeft, loading, addBudget, updateBudget, deleteBudget } = useBudgets(month)
   const { categories } = useCategories()
@@ -18,6 +21,8 @@ export function BudgetsPage({ embedded = false }: { embedded?: boolean }) {
   const [editing, setEditing] = useState<BudgetProgress | null>(null)
 
   const catMap = new Map(categories.map((c) => [c.id, c]))
+  const idealPct = (dayOfMonth(month) / daysInMonth(month)) * 100
+  const anyWarning = budgets.some((b) => b.limitAmount > 0 && budgetStatus(b.percentage) !== 'ok')
 
   function openCreate() {
     setEditing(null)
@@ -32,24 +37,23 @@ export function BudgetsPage({ embedded = false }: { embedded?: boolean }) {
   }
 
   return (
-    <div className={embedded ? '' : 'px-5 pt-6'}>
-      {!embedded && (
-        <div className="flex items-center justify-between mb-2">
-          <h1 className="text-xl font-semibold">Anggaran</h1>
-          <button onClick={openCreate} className="w-9 h-9 rounded-full bg-brand text-bg flex items-center justify-center">
-            <Plus className="w-5 h-5" />
-          </button>
+    <div>
+      {/* Kartu bulan berjalan */}
+      <div className="flex items-center gap-3 bg-surface border border-border card-shadow rounded-3xl p-5 mb-4">
+        <div className="flex-1 min-w-0">
+          <p className="text-sm text-text-muted">Bulan ini</p>
+          <p className="font-display text-[28px] font-bold leading-tight mb-2.5" style={{ fontFamily: 'var(--font-display)' }}>
+            Sisa {daysLeft} hari
+          </p>
+          <div className="h-2.5 rounded-full bg-brand-soft overflow-hidden mb-2">
+            <div className="h-full rounded-full bg-brand" style={{ width: `${idealPct}%` }} />
+          </div>
+          <p className="text-xs text-text-muted">
+            Garis hitam pada tiap anggaran menandai laju ideal hari ini ({Math.round(idealPct)}%).
+          </p>
         </div>
-      )}
-      <p className="text-sm text-text-muted mb-6">Bulan ini · sisa {daysLeft} hari</p>
-      {embedded && (
-        <button
-          onClick={openCreate}
-          className="w-full flex items-center justify-center gap-2 bg-surface-raised border border-border rounded-xl py-3 text-sm font-medium mb-6 -mt-3"
-        >
-          <Plus className="w-4 h-4" /> Buat Anggaran
-        </button>
-      )}
+        <Celi mood={anyWarning ? 'worried' : 'smile'} size={84} className="shrink-0" />
+      </div>
 
       {loading ? (
         <p className="text-text-muted text-sm text-center py-10">Memuat...</p>
@@ -67,38 +71,60 @@ export function BudgetsPage({ embedded = false }: { embedded?: boolean }) {
             const expectedSoFar = b.dailyPace * dayOfMonth(month)
             const aheadOfPace = b.spent > expectedSoFar
             return (
-              <div key={b.id} className="bg-surface border border-border rounded-2xl p-5">
-                <div className="flex items-start justify-between mb-3">
+              <div key={b.id} className="bg-surface border border-border card-shadow rounded-3xl p-5">
+                <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="min-w-0">
-                    <p className="font-semibold truncate">{b.name}</p>
-                    <p className="text-xs text-text-muted truncate">
+                    <p className="font-bold text-[22px] leading-tight truncate" style={{ fontFamily: 'var(--font-display)' }}>
+                      {b.name}
+                    </p>
+                    <p className="text-sm text-text-muted truncate">
                       {b.categoryIds.map((id) => catMap.get(id)?.name).filter(Boolean).join(', ') || 'Kategori terhapus'}
                     </p>
                   </div>
-                  <div className="flex shrink-0">
-                    <button onClick={() => openEdit(b)} className="p-2 text-text-muted"><Pencil className="w-4 h-4" /></button>
-                    <button onClick={() => handleDelete(b.id)} className="p-2 text-text-muted"><Trash2 className="w-4 h-4" /></button>
+                  <div className="flex shrink-0 -mr-2 -mt-1">
+                    <button onClick={() => openEdit(b)} className="p-2 text-text-muted" aria-label={`Edit ${b.name}`}>
+                      <Pencil className="w-[18px] h-[18px]" />
+                    </button>
+                    <button onClick={() => handleDelete(b.id)} className="p-2 text-text-muted" aria-label={`Hapus ${b.name}`}>
+                      <Trash2 className="w-[18px] h-[18px]" />
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-2 mb-2">
-                  <span className="text-lg font-semibold nowrap-nums truncate">{formatRupiah(b.spent)}</span>
-                  <span className="text-sm text-text-muted nowrap-nums truncate shrink-0">dari {formatRupiah(b.limitAmount)}</span>
+                <div className="flex items-baseline gap-x-2.5 gap-y-0 flex-wrap mb-3">
+                  <span className="font-num font-bold text-[32px] leading-tight">{formatRupiah(b.spent)}</span>
+                  <span className="nowrap-nums text-sm text-text-muted">dari {formatRupiah(b.limitAmount)}</span>
                 </div>
-                <div className="h-2 rounded-full bg-surface-raised overflow-hidden mb-3">
-                  <div className={`h-full rounded-full ${barColor[status]}`} style={{ width: `${Math.min(100, b.percentage)}%` }} />
+
+                {/* Bar + garis laju ideal */}
+                <div className="relative mb-3">
+                  <div className={`h-3 rounded-full overflow-hidden ${trackColor[status]}`}>
+                    <div className={`h-full rounded-full ${barColor[status]}`} style={{ width: `${Math.min(100, b.percentage)}%` }} />
+                  </div>
+                  <span
+                    className="absolute -top-1 h-5 w-[3px] rounded-full bg-text"
+                    style={{ left: `calc(${Math.min(100, idealPct)}% - 1.5px)` }}
+                    aria-hidden
+                  />
                 </div>
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className={`truncate ${status === 'over' ? 'text-expense' : status === 'warning' ? 'text-brand' : 'text-text-muted'}`}>
+
+                <div className="flex items-center justify-between gap-2 text-[13px]">
+                  <span className={`font-bold truncate ${statusText[status]}`}>
                     {Math.round(b.percentage)}% terpakai ·{' '}
                     {b.remaining >= 0 ? `sisa ${formatRupiah(b.remaining)}` : `lebih ${formatRupiah(-b.remaining)}`}
                   </span>
-                  <span className="text-text-muted nowrap-nums shrink-0">{formatRupiah(b.dailyPace)}/hari</span>
+                  <span className="text-text-muted nowrap-nums shrink-0">jatah {formatRupiah(b.dailyPace)}/hari</span>
                 </div>
+
                 {status !== 'over' && (
-                  <p className={`text-xs mt-2 ${aheadOfPace ? 'text-brand' : 'text-text-muted'}`}>
+                  <div
+                    className={`mt-3 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold ${
+                      aheadOfPace ? 'bg-warn-soft text-warn-text' : 'bg-brand-tint text-brand'
+                    }`}
+                  >
+                    {aheadOfPace ? <TrendingUp className="w-4 h-4 shrink-0" /> : <TrendingDown className="w-4 h-4 shrink-0" />}
                     {aheadOfPace ? 'Pengeluaran di atas laju harian anggaran' : 'Pengeluaran masih di bawah laju harian anggaran'}
-                  </p>
+                  </div>
                 )}
               </div>
             )
@@ -106,15 +132,26 @@ export function BudgetsPage({ embedded = false }: { embedded?: boolean }) {
         </div>
       )}
 
-      {sheetOpen && <BudgetFormSheet
-        open
-        onClose={() => setSheetOpen(false)}
-        initial={editing ?? undefined}
-        onSubmit={async (payload) => {
-          if (editing) await updateBudget(editing.id, payload)
-          else await addBudget(payload)
-        }}
-      />}
+      {!loading && budgets.length > 0 && (
+        <button
+          onClick={openCreate}
+          className="mt-4 mb-2 w-full flex items-center justify-center gap-2 border-2 border-dashed border-brand/40 text-brand rounded-2xl py-4 font-bold"
+        >
+          <Plus className="w-5 h-5" /> Buat Anggaran
+        </button>
+      )}
+
+      {sheetOpen && (
+        <BudgetFormSheet
+          open
+          onClose={() => setSheetOpen(false)}
+          initial={editing ?? undefined}
+          onSubmit={async (payload) => {
+            if (editing) await updateBudget(editing.id, payload)
+            else await addBudget(payload)
+          }}
+        />
+      )}
     </div>
   )
 }

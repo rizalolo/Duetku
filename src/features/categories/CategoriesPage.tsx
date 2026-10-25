@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { useCategories } from './useCategories'
 import { CategoryFormSheet } from './CategoryFormSheet'
+import { ChipIcon } from '../../components/ui/CategoryIcon'
 import type { Category } from '../../types'
 
 function Section({
@@ -24,14 +25,9 @@ function Section({
           <button
             key={c.id}
             onClick={() => onEdit(c)}
-            className="flex items-center gap-3 bg-surface border border-border rounded-xl p-3 text-left"
+            className="flex items-center gap-3 bg-surface border border-border card-shadow rounded-2xl p-3 text-left"
           >
-            <div
-              className="w-9 h-9 rounded-full flex items-center justify-center text-base shrink-0"
-              style={{ backgroundColor: c.color + '33' }}
-            >
-              {c.icon}
-            </div>
+            <ChipIcon icon={c.icon} size="md" />
             <p className="flex-1 text-sm font-medium truncate">{c.name}</p>
             <span className="text-text-muted p-1.5">
               <Pencil className="w-4 h-4" />
@@ -80,10 +76,10 @@ export function CategoriesPage() {
   return (
     <div className="px-5 pt-6">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold">Kategori</h1>
+        <h1 className="text-[28px] font-bold">Kategori</h1>
         <button
           onClick={openCreate}
-          className="w-9 h-9 rounded-full bg-brand text-bg flex items-center justify-center"
+          className="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center"
         >
           <Plus className="w-5 h-5" />
         </button>

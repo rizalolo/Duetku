@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react'
-import { Plus, Receipt, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Receipt, ChevronLeft, ChevronRight, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { useTransactions } from './useTransactions'
 import { useWallets } from '../wallets/useWallets'
 import { useCategories } from '../categories/useCategories'
+import { useAuth } from '../auth/AuthContext'
 import { TransactionFormSheet } from './TransactionFormSheet'
 import { BudgetAlerts } from '../budgets/BudgetAlerts'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { CeliAvatar } from '../../components/ui/Celi'
+import { ChipIcon } from '../../components/ui/CategoryIcon'
+import { Money } from '../../components/ui/Money'
 import { formatRupiah, formatDate, monthKey } from '../../lib/format'
 import { monthLabel, shiftMonth, weekLabel, weekRange, monthRange as monthRangeOf } from '../../lib/period'
 import type { Transaction } from '../../types'
@@ -13,13 +18,15 @@ import type { Transaction } from '../../types'
 type Period = 'week' | 'month'
 
 export function HomePage() {
-  const { transactions, loading, addTransaction, updateTransaction, deleteTransaction } = useTransactions()
+  const { transactions, loading, updateTransaction, deleteTransaction } = useTransactions()
   const { wallets } = useWallets()
   const { categories } = useCategories()
+  const { user } = useAuth()
   const [period, setPeriod] = useState<Period>('month')
   const [offset, setOffset] = useState(0)
-  const [sheetOpen, setSheetOpen] = useState(false)
   const [editingTx, setEditingTx] = useState<Transaction | null>(null)
+
+  const firstName = user?.displayName?.split(' ')[0] ?? ''
 
   function switchPeriod(p: Period) {
     setPeriod(p)
@@ -41,6 +48,11 @@ export function HomePage() {
 
   const totalIncome = periodTx.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0)
   const totalExpense = periodTx.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0)
+  const net = totalIncome - totalExpense
+
+  // Bar "keluar vs pemasukan": porsi putih = pengeluaran, kuning = sisa
+  const spentPct = totalIncome > 0 ? (totalExpense / totalIncome) * 100 : totalExpense > 0 ? 100 : 0
+  const barFill = Math.min(100, spentPct)
 
   const grouped = useMemo(() => {
     const map = new Map<string, Transaction[]>()
@@ -52,25 +64,25 @@ export function HomePage() {
     return Array.from(map.entries())
   }, [periodTx])
 
-  function openAdd() {
-    setEditingTx(null)
-    setSheetOpen(true)
-  }
-  function openEdit(t: Transaction) {
-    setEditingTx(t)
-    setSheetOpen(true)
-  }
-
   return (
-    <div className="px-5 pt-6">
-      <div className="flex items-center justify-between mb-2">
-        <h1 className="text-xl font-semibold">Beranda</h1>
-        <div className="flex bg-surface-raised border border-border rounded-full p-1 text-sm">
+    <div className="px-5 pt-5">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link to="/lainnya" aria-label="Lainnya (pengaturan)">
+            <CeliAvatar size={46} />
+          </Link>
+          <div className="min-w-0">
+            <p className="text-sm text-text-muted leading-none truncate">Halo{firstName ? `, ${firstName}` : ''}</p>
+            <h1 className="text-[26px] font-bold leading-tight">Beranda</h1>
+          </div>
+        </div>
+        <div className="flex bg-surface border border-border rounded-full p-1 text-sm shrink-0">
           {(['week', 'month'] as const).map((p) => (
             <button
               key={p}
               onClick={() => switchPeriod(p)}
-              className={`px-3 py-1 rounded-full ${period === p ? 'bg-brand text-bg font-medium' : 'text-text-muted'}`}
+              className={`px-4 py-1.5 rounded-full font-semibold ${period === p ? 'bg-brand text-white' : 'text-text-muted'}`}
             >
               {p === 'week' ? 'Minggu' : 'Bulan'}
             </button>
@@ -78,44 +90,68 @@ export function HomePage() {
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-1 mb-5">
-        <button onClick={() => setOffset((o) => o - 1)} className="p-2 text-text-muted">
-          <ChevronLeft className="w-4 h-4" />
+      {/* Navigasi periode */}
+      <div className="flex items-center justify-between mb-4">
+        <button
+          onClick={() => setOffset((o) => o - 1)}
+          aria-label="Periode sebelumnya"
+          className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-text"
+        >
+          <ChevronLeft className="w-5 h-5" />
         </button>
-        <span className="text-sm text-text-muted min-w-40 text-center">{periodLabel}</span>
-        <button onClick={() => setOffset((o) => o + 1)} disabled={offset >= 0} className="p-2 text-text-muted disabled:opacity-30">
-          <ChevronRight className="w-4 h-4" />
+        <span className="font-bold text-base">{periodLabel}</span>
+        <button
+          onClick={() => setOffset((o) => o + 1)}
+          disabled={offset >= 0}
+          aria-label="Periode berikutnya"
+          className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-text disabled:opacity-35"
+        >
+          <ChevronRight className="w-5 h-5" />
         </button>
       </div>
 
-      <BudgetAlerts />
+      {/* Kartu utama biru */}
+      <div className="bg-hero text-white rounded-[28px] p-5 mb-5 shadow-[0_14px_30px_-14px_var(--color-hero)]">
+        <p className="text-sm text-white/75 mb-1">Arus Kas Bersih</p>
+        <div className="mb-4">
+          <Money value={net} size={40} showPlus />
+        </div>
 
-      <div className="bg-surface border border-border rounded-2xl p-5 mb-6">
-        <p className="text-text-muted text-sm mb-1">Arus Kas Bersih</p>
-        <p
-          className={`text-2xl font-semibold nowrap-nums mb-4 truncate ${
-            totalIncome - totalExpense >= 0 ? 'text-income' : 'text-expense'
-          }`}
-        >
-          {formatRupiah(totalIncome - totalExpense)}
-        </p>
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <div className="flex items-center gap-2 bg-income-soft rounded-xl px-3 py-2.5 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-income shrink-0" />
-            <div className="min-w-0">
-              <p className="text-text-muted text-xs">Masuk</p>
-              <p className="nowrap-nums truncate font-medium">{formatRupiah(totalIncome)}</p>
-            </div>
+        <div className="h-2.5 rounded-full bg-accent overflow-hidden mb-2">
+          <div className="h-full rounded-full bg-white" style={{ width: `${barFill}%` }} />
+        </div>
+        <div className="flex items-center justify-between text-xs mb-4 gap-2">
+          <span className="text-white/90 font-semibold">
+            {totalIncome > 0
+              ? `Keluar ${Math.round(spentPct)}% dari pemasukan`
+              : totalExpense > 0
+                ? 'Belum ada pemasukan'
+                : 'Belum ada transaksi'}
+          </span>
+          {totalIncome > 0 && (
+            <span className="text-accent font-bold shrink-0">
+              {spentPct <= 100 ? `Sisa ${Math.round(100 - spentPct)}%` : 'Melebihi pemasukan'}
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="bg-hero-deep rounded-2xl px-3.5 py-3 min-w-0">
+            <p className="flex items-center gap-1.5 text-xs text-white/75 mb-0.5">
+              <ArrowDownLeft className="w-3.5 h-3.5" /> Masuk
+            </p>
+            <p className="font-num font-bold text-lg truncate">{formatRupiah(totalIncome)}</p>
           </div>
-          <div className="flex items-center gap-2 bg-expense-soft rounded-xl px-3 py-2.5 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-expense shrink-0" />
-            <div className="min-w-0">
-              <p className="text-text-muted text-xs">Keluar</p>
-              <p className="nowrap-nums truncate font-medium">{formatRupiah(totalExpense)}</p>
-            </div>
+          <div className="bg-hero-deep rounded-2xl px-3.5 py-3 min-w-0">
+            <p className="flex items-center gap-1.5 text-xs text-white/75 mb-0.5">
+              <ArrowUpRight className="w-3.5 h-3.5" /> Keluar
+            </p>
+            <p className="font-num font-bold text-lg truncate">{formatRupiah(totalExpense)}</p>
           </div>
         </div>
       </div>
+
+      <BudgetAlerts />
 
       {loading ? (
         <p className="text-text-muted text-sm text-center py-10">Memuat...</p>
@@ -135,32 +171,23 @@ export function HomePage() {
         <div className="flex flex-col gap-5 pb-6">
           {grouped.map(([date, items]) => (
             <div key={date}>
-              <p className="text-sm text-text-muted mb-2">{date}</p>
-              <div className="flex flex-col gap-2">
+              <p className="text-sm font-semibold text-text-muted mb-2">{date}</p>
+              <div className="flex flex-col gap-2.5">
                 {items.map((t) => {
                   const cat = categoryMap.get(t.categoryId)
                   return (
                     <button
                       key={t.id}
-                      onClick={() => openEdit(t)}
-                      className="w-full flex items-center gap-3 bg-surface border border-border rounded-xl p-3 text-left"
+                      onClick={() => setEditingTx(t)}
+                      className="w-full flex items-center gap-3 bg-surface border border-border card-shadow rounded-2xl p-3.5 text-left"
                     >
-                      <div
-                        className="w-9 h-9 rounded-full flex items-center justify-center text-base shrink-0"
-                        style={{ backgroundColor: (cat?.color ?? '#8b90a0') + '33' }}
-                      >
-                        {cat?.icon ?? '❔'}
-                      </div>
+                      <ChipIcon icon={cat?.icon ?? '❔'} size="lg" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{cat?.name ?? 'Tanpa kategori'}</p>
-                        {t.description && (
-                          <p className="text-xs text-text-muted truncate">{t.description}</p>
-                        )}
+                        <p className="font-bold truncate">{cat?.name ?? 'Tanpa kategori'}</p>
+                        {t.description && <p className="text-sm text-text-muted truncate">{t.description}</p>}
                       </div>
                       <p
-                        className={`text-sm font-medium tabular-nums shrink-0 ${
-                          t.type === 'income' ? 'text-income' : 'text-expense'
-                        }`}
+                        className={`font-num font-bold shrink-0 ${t.type === 'income' ? 'text-income' : 'text-expense'}`}
                       >
                         {t.type === 'income' ? '+' : '-'}
                         {formatRupiah(t.amount)}
@@ -174,24 +201,15 @@ export function HomePage() {
         </div>
       )}
 
-      <button
-        onClick={openAdd}
-        disabled={wallets.length === 0}
-        className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-brand text-bg flex items-center justify-center shadow-lg disabled:opacity-40"
-      >
-        <Plus className="w-6 h-6" />
-      </button>
-
-      {sheetOpen && (
+      {editingTx && (
         <TransactionFormSheet
           open
-          onClose={() => setSheetOpen(false)}
-          initial={editingTx ?? undefined}
+          onClose={() => setEditingTx(null)}
+          initial={editingTx}
           onSubmit={async (payload) => {
-            if (editingTx) await updateTransaction(editingTx.id, payload)
-            else await addTransaction(payload)
+            await updateTransaction(editingTx.id, payload)
           }}
-          onDelete={editingTx ? () => deleteTransaction(editingTx.id) : undefined}
+          onDelete={() => deleteTransaction(editingTx.id)}
         />
       )}
     </div>

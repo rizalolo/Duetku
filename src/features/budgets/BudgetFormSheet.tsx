@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button } from '../../components/ui/Button'
 import { useCategories } from '../categories/useCategories'
+import { IconGlyph } from '../../components/ui/CategoryIcon'
 import type { Budget } from '../../types'
 
 interface BudgetFormSheetProps {
@@ -81,7 +82,7 @@ export function BudgetFormSheet({ open, onClose, onSubmit, initial }: BudgetForm
                   selected.includes(c.id) ? 'border-brand bg-brand-soft' : 'border-border bg-surface-raised text-text-muted'
                 }`}
               >
-                <span>{c.icon}</span>
+                <IconGlyph icon={c.icon} className="w-4 h-4" />
                 {c.name}
               </button>
             ))}

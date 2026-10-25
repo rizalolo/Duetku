@@ -79,7 +79,7 @@ export function PaymentSheet({ debt, onClose, onSubmit }: PaymentSheetProps) {
             {wallets.length === 0 && <option value="">Belum ada dompet</option>}
             {wallets.map((w) => (
               <option key={w.id} value={w.id}>
-                {w.icon} {w.name}
+                {w.name}
               </option>
             ))}
           </select>

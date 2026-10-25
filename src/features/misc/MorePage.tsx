@@ -11,7 +11,7 @@ export function MorePage() {
 
   return (
     <div className="px-5 pt-6">
-      <h1 className="text-xl font-semibold mb-6">Lainnya</h1>
+      <h1 className="text-[28px] font-bold mb-5">Lainnya</h1>
 
       <div className="flex items-center gap-3 mb-6">
         {user?.photoURL && (
@@ -25,7 +25,7 @@ export function MorePage() {
 
       <div className="mb-6">
         <p className="text-sm text-text-muted mb-2">Tampilan</p>
-        <div className="flex bg-surface border border-border rounded-xl p-1">
+        <div className="flex bg-surface border border-border card-shadow rounded-2xl p-1">
           {([
             { value: 'dark' as const, label: 'Gelap', icon: Moon },
             { value: 'light' as const, label: 'Terang', icon: Sun },
@@ -34,7 +34,7 @@ export function MorePage() {
               key={value}
               onClick={() => setTheme(value)}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                theme === value ? 'bg-brand text-bg font-semibold' : 'text-text-muted'
+                theme === value ? 'bg-brand text-white font-bold' : 'text-text-muted'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -47,7 +47,7 @@ export function MorePage() {
       <div className="flex flex-col gap-2 mb-6">
         <Link
           to="/kategori"
-          className="flex items-center gap-3 bg-surface border border-border rounded-xl p-4"
+          className="flex items-center gap-3 bg-surface border border-border card-shadow rounded-2xl p-4"
         >
           <Tag className="w-5 h-5 text-text-muted" />
           <span className="flex-1 text-sm font-medium">Kategori</span>

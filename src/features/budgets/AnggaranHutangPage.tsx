@@ -8,22 +8,22 @@ export function AnggaranHutangPage({ defaultTab = 'anggaran' }: { defaultTab?: T
   const [tab, setTab] = useState<Tab>(defaultTab)
 
   return (
-    <div className="px-5 pt-6">
-      <h1 className="text-xl font-semibold mb-4">{tab === 'anggaran' ? 'Anggaran' : 'Hutang'}</h1>
-      <div className="flex bg-surface-raised border border-border rounded-xl p-1 mb-6">
+    <div className="px-5 pt-5">
+      <h1 className="text-[28px] font-bold mb-3">Anggaran</h1>
+      <div className="flex bg-surface border border-border rounded-full p-1 mb-4 card-shadow">
         {(['anggaran', 'hutang'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-              tab === t ? 'bg-surface text-text border border-border' : 'text-text-muted'
+            className={`flex-1 py-2.5 rounded-full text-[15px] font-bold ${
+              tab === t ? 'bg-brand text-white' : 'text-text-muted'
             }`}
           >
             {t === 'anggaran' ? 'Anggaran' : 'Hutang'}
           </button>
         ))}
       </div>
-      {tab === 'anggaran' ? <BudgetsPage embedded /> : <DebtsPage embedded />}
+      {tab === 'anggaran' ? <BudgetsPage /> : <DebtsPage />}
     </div>
   )
 }

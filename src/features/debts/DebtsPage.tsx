@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Plus, HandCoins, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownLeft } from 'lucide-react'
 import { isPaid, useDebts } from './useDebts'
 import { DebtFormSheet } from './DebtFormSheet'
 import { PaymentSheet } from './PaymentSheet'
-import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { formatDate, formatRupiah, formatRupiahCompact } from '../../lib/format'
-import type { Debt } from '../../types'
+import type { Debt, DebtKind } from '../../types'
 
 function dueInfo(d: Debt): { text: string; tone: 'muted' | 'warn' | 'over' } {
   const days = Math.ceil((d.dueDate - Date.now()) / 86400000)
@@ -16,12 +15,13 @@ function dueInfo(d: Debt): { text: string; tone: 'muted' | 'warn' | 'over' } {
   return { text: `${days} hari lagi`, tone: 'muted' }
 }
 
-const toneClass = { muted: 'text-text-muted', warn: 'text-brand', over: 'text-expense' }
+const toneClass = { muted: 'text-text-muted', warn: 'text-warn-text', over: 'text-expense' }
 
-export function DebtsPage({ embedded = false }: { embedded?: boolean }) {
+export function DebtsPage() {
   const { debts, loading, addDebt, updateDebt, deleteDebt, payDebt } = useDebts()
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Debt | null>(null)
+  const [newKind, setNewKind] = useState<DebtKind>('debt')
   const [paying, setPaying] = useState<Debt | null>(null)
 
   const active = debts.filter((d) => !isPaid(d)).sort((a, b) => a.dueDate - b.dueDate)
@@ -29,108 +29,156 @@ export function DebtsPage({ embedded = false }: { embedded?: boolean }) {
   const totalDebt = active.filter((d) => (d.kind ?? 'debt') === 'debt').reduce((s, d) => s + (d.totalAmount - d.paidAmount), 0)
   const totalReceivable = active.filter((d) => (d.kind ?? 'debt') === 'receivable').reduce((s, d) => s + (d.totalAmount - d.paidAmount), 0)
 
+  function openCreate(kind: DebtKind) {
+    setEditing(null)
+    setNewKind(kind)
+    setFormOpen(true)
+  }
+
   async function handleDelete(id: string) {
     if (confirm('Hapus catatan ini?')) await deleteDebt(id)
   }
 
-  return (
-    <div className={embedded ? '' : 'px-5 pt-6'}>
-      {!embedded && (
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-xl font-semibold">Hutang</h1>
-          <button onClick={() => { setEditing(null); setFormOpen(true) }}
-            className="w-9 h-9 rounded-full bg-brand text-bg flex items-center justify-center">
-            <Plus className="w-5 h-5" />
-          </button>
-        </div>
-      )}
+  const addButtons = (
+    <div className="grid grid-cols-2 gap-3 w-full">
+      <button
+        onClick={() => openCreate('debt')}
+        className="flex items-center justify-center gap-1.5 bg-brand text-white rounded-2xl py-3.5 font-bold shadow-[0_8px_20px_-8px_var(--color-brand)]"
+      >
+        <Plus className="w-4 h-4" /> Catat hutang
+      </button>
+      <button
+        onClick={() => openCreate('receivable')}
+        className="flex items-center justify-center gap-1.5 border-2 border-brand/50 text-brand rounded-2xl py-3.5 font-bold"
+      >
+        <Plus className="w-4 h-4" /> Catat piutang
+      </button>
+    </div>
+  )
 
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <div className="bg-surface border border-border rounded-2xl p-4 min-w-0">
-          <p className="text-text-muted text-xs mb-1">Sisa hutang</p>
-          <p className="text-lg font-semibold nowrap-nums truncate text-expense" title={formatRupiah(totalDebt)}>
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="bg-surface border border-border card-shadow rounded-2xl p-4 min-w-0">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="w-7 h-7 rounded-lg bg-expense-soft text-expense flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4" strokeWidth={2.4} />
+            </span>
+            <span className="text-sm font-semibold text-text-muted">Hutang</span>
+          </div>
+          <p className="font-num font-bold text-2xl truncate" title={formatRupiah(totalDebt)}>
             {formatRupiahCompact(totalDebt)}
           </p>
         </div>
-        <div className="bg-surface border border-border rounded-2xl p-4 min-w-0">
-          <p className="text-text-muted text-xs mb-1">Sisa piutang</p>
-          <p className="text-lg font-semibold nowrap-nums truncate text-income" title={formatRupiah(totalReceivable)}>
+        <div className="bg-surface border border-border card-shadow rounded-2xl p-4 min-w-0">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="w-7 h-7 rounded-lg bg-income-soft text-income flex items-center justify-center">
+              <ArrowDownLeft className="w-4 h-4" strokeWidth={2.4} />
+            </span>
+            <span className="text-sm font-semibold text-text-muted">Piutang</span>
+          </div>
+          <p className="font-num font-bold text-2xl truncate" title={formatRupiah(totalReceivable)}>
             {formatRupiahCompact(totalReceivable)}
           </p>
         </div>
       </div>
 
-      {embedded && (
-        <button
-          onClick={() => { setEditing(null); setFormOpen(true) }}
-          className="w-full flex items-center justify-center gap-2 bg-surface-raised border border-border rounded-xl py-3 text-sm font-medium mb-6"
-        >
-          <Plus className="w-4 h-4" /> Catat Hutang / Piutang
-        </button>
-      )}
-
       {loading ? (
         <p className="text-text-muted text-sm text-center py-10">Memuat...</p>
       ) : debts.length === 0 ? (
-        <EmptyState icon={HandCoins} title="Belum ada catatan"
-          description="Catat hutang atau piutang beserta tenggat waktunya supaya tidak terlewat."
-          action={!embedded ? <Button onClick={() => setFormOpen(true)}>Catat Hutang</Button> : undefined} />
+        <EmptyState
+          title="Belum ada hutang atau piutang"
+          description="Catat di sini supaya tidak ada yang terlupa."
+          action={addButtons}
+        />
       ) : (
-        <div className="flex flex-col gap-3 pb-6">
-          {[...active, ...paid].map((d) => {
-            const kind = d.kind ?? 'debt'
-            const isDebtKind = kind === 'debt'
-            const done = isPaid(d)
-            const info = dueInfo(d)
-            const pct = Math.min(100, (d.paidAmount / d.totalAmount) * 100)
-            return (
-              <div key={d.id} className={`bg-surface border border-border rounded-2xl p-5 ${done ? 'opacity-60' : ''}`}>
-                <div className="flex items-start justify-between mb-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${isDebtKind ? 'bg-expense-soft text-expense' : 'bg-income-soft text-income'}`}>
+        <>
+          <div className="flex flex-col gap-3 mb-4">
+            {[...active, ...paid].map((d) => {
+              const kind = d.kind ?? 'debt'
+              const isDebtKind = kind === 'debt'
+              const done = isPaid(d)
+              const info = dueInfo(d)
+              const pct = Math.min(100, (d.paidAmount / d.totalAmount) * 100)
+              return (
+                <div
+                  key={d.id}
+                  className={`bg-surface border border-border card-shadow rounded-3xl p-5 ${done ? 'opacity-60' : ''}`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-3">
+                    <div className="min-w-0">
+                      <span
+                        className={`inline-block text-[11px] px-2.5 py-0.5 rounded-full font-bold mb-1.5 ${
+                          isDebtKind ? 'bg-expense-soft text-expense' : 'bg-income-soft text-income'
+                        }`}
+                      >
                         {isDebtKind ? 'Hutang' : 'Piutang'}
                       </span>
+                      <p className="font-bold text-lg leading-tight truncate" style={{ fontFamily: 'var(--font-display)' }}>
+                        {d.name}
+                      </p>
+                      {d.notes && <p className="text-sm text-text-muted truncate">{d.notes}</p>}
                     </div>
-                    <p className="font-semibold truncate">{d.name}</p>
-                    {d.notes && <p className="text-xs text-text-muted truncate">{d.notes}</p>}
+                    <div className="flex shrink-0 -mr-2 -mt-1">
+                      <button
+                        onClick={() => {
+                          setEditing(d)
+                          setFormOpen(true)
+                        }}
+                        className="p-2 text-text-muted"
+                        aria-label={`Edit ${d.name}`}
+                      >
+                        <Pencil className="w-[18px] h-[18px]" />
+                      </button>
+                      <button onClick={() => handleDelete(d.id)} className="p-2 text-text-muted" aria-label={`Hapus ${d.name}`}>
+                        <Trash2 className="w-[18px] h-[18px]" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex shrink-0">
-                    <button onClick={() => { setEditing(d); setFormOpen(true) }} className="p-2 text-text-muted"><Pencil className="w-4 h-4" /></button>
-                    <button onClick={() => handleDelete(d.id)} className="p-2 text-text-muted"><Trash2 className="w-4 h-4" /></button>
+                  <div className="flex items-baseline gap-x-2.5 flex-wrap mb-2.5">
+                    <span className="font-num font-bold text-2xl">{formatRupiah(d.paidAmount)}</span>
+                    <span className="nowrap-nums text-sm text-text-muted">dari {formatRupiah(d.totalAmount)}</span>
+                  </div>
+                  <div className={`h-2.5 rounded-full overflow-hidden mb-3 ${isDebtKind ? 'bg-expense-soft' : 'bg-income-soft'}`}>
+                    <div
+                      className={`h-full rounded-full ${isDebtKind ? 'bg-expense' : 'bg-income'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[13px] gap-2">
+                    {done ? (
+                      <span className="text-income font-bold">Lunas</span>
+                    ) : (
+                      <span className={`font-semibold ${toneClass[info.tone]}`}>
+                        {info.text} · {formatDate(d.dueDate)}
+                      </span>
+                    )}
+                    {!done && (
+                      <button onClick={() => setPaying(d)} className="text-brand font-bold text-sm shrink-0">
+                        {isDebtKind ? 'Bayar' : 'Terima'}
+                      </button>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-baseline justify-between gap-2 mb-2">
-                  <span className="text-lg font-semibold nowrap-nums truncate">{formatRupiah(d.paidAmount)}</span>
-                  <span className="text-sm text-text-muted nowrap-nums truncate shrink-0">dari {formatRupiah(d.totalAmount)}</span>
-                </div>
-                <div className="h-2 rounded-full bg-surface-raised overflow-hidden mb-3">
-                  <div className={`h-full rounded-full ${isDebtKind ? 'bg-expense' : 'bg-income'}`} style={{ width: `${pct}%` }} />
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  {done ? (
-                    <span className="text-income">Lunas</span>
-                  ) : (
-                    <span className={toneClass[info.tone]}>{info.text} · {formatDate(d.dueDate)}</span>
-                  )}
-                  {!done && (
-                    <button onClick={() => setPaying(d)} className="text-brand font-medium text-sm">
-                      {isDebtKind ? 'Bayar' : 'Terima'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+          {addButtons}
+          <div className="h-2" />
+        </>
       )}
 
       {formOpen && (
-        <DebtFormSheet open onClose={() => setFormOpen(false)} initial={editing ?? undefined}
+        <DebtFormSheet
+          open
+          onClose={() => setFormOpen(false)}
+          initial={editing ?? undefined}
+          defaultKind={newKind}
           onSubmit={async (p) => {
             if (editing) await updateDebt(editing.id, { ...p, status: editing.paidAmount >= p.totalAmount ? 'paid' : 'active' })
             else await addDebt(p)
-          }} />
+          }}
+        />
       )}
       {paying && <PaymentSheet debt={paying} onClose={() => setPaying(null)} onSubmit={(amt, walletId) => payDebt(paying, walletId, amt)} />}
     </div>

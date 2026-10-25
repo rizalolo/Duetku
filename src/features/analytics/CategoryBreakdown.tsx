@@ -1,37 +1,46 @@
+import { ChipIcon } from '../../components/ui/CategoryIcon'
 import { formatRupiah } from '../../lib/format'
 import type { CategoryTotal } from '../../lib/stats'
 
-export function CategoryBreakdown({ title, rows, emptyText }: { title: string; rows: CategoryTotal[]; emptyText: string }) {
+const pct1 = (n: number) => n.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+export function CategoryBreakdown({
+  title,
+  rows,
+  emptyText,
+  tone = 'expense',
+}: {
+  title: string
+  rows: CategoryTotal[]
+  emptyText: string
+  tone?: 'expense' | 'income'
+}) {
+  const barClass = tone === 'income' ? 'bg-income' : 'bg-brand'
+  const trackClass = tone === 'income' ? 'bg-income-soft' : 'bg-brand-soft'
   return (
-    <div className="bg-surface border border-border rounded-2xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="font-semibold">{title}</h2>
+    <div className="bg-surface border border-border card-shadow rounded-3xl p-5">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="font-bold text-lg">{title}</h2>
         <span className="text-xs text-text-muted">{rows.length} kategori</span>
       </div>
       {rows.length === 0 ? (
         <p className="text-sm text-text-muted">{emptyText}</p>
       ) : (
-        <div className="flex flex-col gap-4">
-          {rows.map((r) => (
-            <div key={r.categoryId}>
-              <div className="flex items-center gap-3 mb-1.5">
-                <div
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-base shrink-0"
-                  style={{ backgroundColor: r.color + '33' }}
-                >
-                  {r.icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{r.name}</p>
-                  <p className="text-xs text-text-muted">{r.count} transaksi</p>
-                </div>
-                <div className="text-right shrink-0 max-w-[40%] min-w-0">
-                  <p className="text-sm nowrap-nums truncate">{formatRupiah(r.total)}</p>
-                  <p className="text-xs text-text-muted nowrap-nums">{r.percentage.toFixed(1)}%</p>
+        <div className="flex flex-col">
+          {rows.map((r, i) => (
+            <div key={r.categoryId} className={`flex items-center gap-3 py-3 ${i > 0 ? 'border-t border-border' : ''}`}>
+              <ChipIcon icon={r.icon} size="md" />
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-[15px] truncate mb-1.5">{r.name}</p>
+                <div className={`h-1.5 rounded-full overflow-hidden ${trackClass}`}>
+                  <div className={`h-full rounded-full ${barClass}`} style={{ width: `${r.percentage}%` }} />
                 </div>
               </div>
-              <div className="h-1.5 rounded-full bg-surface-raised overflow-hidden">
-                <div className="h-full rounded-full" style={{ width: `${r.percentage}%`, backgroundColor: r.color }} />
+              <div className="text-right shrink-0 max-w-[45%] min-w-0">
+                <p className="font-num font-bold text-[15px] truncate">{formatRupiah(r.total)}</p>
+                <p className="text-xs text-text-muted nowrap-nums">
+                  {r.count} transaksi · {pct1(r.percentage)}%
+                </p>
               </div>
             </div>
           ))}

@@ -8,6 +8,7 @@ interface DebtFormSheetProps {
   onClose: () => void
   onSubmit: (payload: { name: string; kind: DebtKind; totalAmount: number; dueDate: number; notes: string }) => Promise<void>
   initial?: Debt
+  defaultKind?: DebtKind
 }
 
 function toDateInput(ms: number) {
@@ -15,9 +16,9 @@ function toDateInput(ms: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export function DebtFormSheet({ open, onClose, onSubmit, initial }: DebtFormSheetProps) {
+export function DebtFormSheet({ open, onClose, onSubmit, initial, defaultKind }: DebtFormSheetProps) {
   const [name, setName] = useState(initial?.name ?? '')
-  const [kind, setKind] = useState<DebtKind>(initial?.kind ?? 'debt')
+  const [kind, setKind] = useState<DebtKind>(initial?.kind ?? defaultKind ?? 'debt')
   const [total, setTotal] = useState(initial ? String(initial.totalAmount) : '')
   const [due, setDue] = useState(toDateInput(initial?.dueDate ?? Date.now() + 30 * 86400000))
   const [notes, setNotes] = useState(initial?.notes ?? '')

@@ -1,11 +1,17 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus, Wallet as WalletIcon, Pencil, Trash2 } from 'lucide-react'
 import { useWallets } from './useWallets'
 import { WalletFormSheet } from './WalletFormSheet'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { Celi } from '../../components/ui/Celi'
+import { ChipIcon } from '../../components/ui/CategoryIcon'
+import { Money } from '../../components/ui/Money'
 import { formatRupiah } from '../../lib/format'
 import type { WalletWithBalance } from '../../types'
+
+const SEGMENT_COLORS = ['#ffffff', 'var(--color-accent)', '#93c5fd', '#c4b5fd', '#86efac', '#fda4af']
+const pct = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 })
 
 export function WalletsPage() {
   const { wallets, loading, addWallet, updateWallet, deleteWallet } = useWallets()
@@ -30,23 +36,59 @@ export function WalletsPage() {
 
   const totalBalance = wallets.reduce((s, w) => s + w.balance, 0)
 
-  return (
-    <div className="px-5 pt-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold">Akun</h1>
-        <button
-          onClick={openCreate}
-          className="w-9 h-9 rounded-full bg-brand text-bg flex items-center justify-center"
-        >
-          <Plus className="w-5 h-5" />
-        </button>
-      </div>
+  // Pembagian saldo per dompet (hanya saldo positif yang masuk hitungan porsi)
+  const shares = useMemo(() => {
+    const positive = wallets.filter((w) => w.balance > 0)
+    const total = positive.reduce((s, w) => s + w.balance, 0)
+    if (total <= 0) return []
+    return positive
+      .map((w) => ({ id: w.id, name: w.name, pct: (w.balance / total) * 100 }))
+      .sort((a, b) => b.pct - a.pct)
+  }, [wallets])
 
-      <div className="bg-surface border border-border rounded-2xl p-5 mb-6">
-        <p className="text-text-muted text-sm mb-1">Total Saldo</p>
-        <p className="text-2xl font-semibold nowrap-nums truncate font-[var(--font-display)]">
-          {formatRupiah(totalBalance)}
-        </p>
+  const first = shares[0]
+  const restPct = shares.slice(1).reduce((s, x) => s + x.pct, 0)
+  const second = shares.length === 2 ? shares[1] : null
+
+  return (
+    <div className="px-5 pt-5">
+      <h1 className="text-[28px] font-bold mb-1">Akun</h1>
+
+      <div className="relative mt-12 mb-5">
+        <Celi mood="smile" size={92} className="absolute -top-[58px] right-3 z-10" />
+        <div className="bg-hero text-white rounded-[28px] p-5 shadow-[0_14px_30px_-14px_var(--color-hero)]">
+          <p className="text-sm text-white/75 mb-1">Total Saldo</p>
+          <div className="mb-4">
+            <Money value={totalBalance} size={40} />
+          </div>
+          {shares.length > 0 && (
+            <>
+              <div className="flex h-2.5 rounded-full overflow-hidden gap-0.5 mb-2">
+                {shares.map((s, i) => (
+                  <div
+                    key={s.id}
+                    className="h-full"
+                    style={{ width: `${s.pct}%`, backgroundColor: SEGMENT_COLORS[i % SEGMENT_COLORS.length] }}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center justify-between text-xs font-semibold gap-3">
+                <span className="truncate">
+                  {first.name} {pct(first.pct)}%
+                </span>
+                {second ? (
+                  <span className="text-accent truncate">
+                    {second.name} {pct(second.pct)}%
+                  </span>
+                ) : shares.length > 2 ? (
+                  <span className="text-accent shrink-0">
+                    {shares.length - 1} akun lain {pct(restPct)}%
+                  </span>
+                ) : null}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {loading ? (
@@ -63,38 +105,49 @@ export function WalletsPage() {
           {wallets.map((w) => (
             <div
               key={w.id}
-              className="flex items-center gap-3 bg-surface border border-border rounded-2xl p-4"
+              className="flex items-center gap-3 bg-surface border border-border card-shadow rounded-2xl p-4"
             >
-              <div className="w-11 h-11 rounded-full bg-surface-raised flex items-center justify-center text-xl shrink-0">
-                {w.icon}
-              </div>
+              <ChipIcon icon={w.icon} size="lg" />
               <div className="flex-1 min-w-0">
-                <p className="font-medium truncate">{w.name}</p>
-                <p className="text-sm nowrap-nums truncate text-text-muted">{formatRupiah(w.balance)}</p>
+                <p className="text-sm text-text-muted truncate">{w.name}</p>
+                <p className="font-num font-bold text-xl truncate" title={formatRupiah(w.balance)}>
+                  {formatRupiah(w.balance)}
+                </p>
               </div>
-              <button onClick={() => openEdit(w)} className="text-text-muted p-2">
-                <Pencil className="w-4 h-4" />
+              <button onClick={() => openEdit(w)} className="text-text-muted p-2" aria-label={`Edit ${w.name}`}>
+                <Pencil className="w-[18px] h-[18px]" />
               </button>
-              <button onClick={() => handleDelete(w.id)} className="text-text-muted p-2">
-                <Trash2 className="w-4 h-4" />
+              <button onClick={() => handleDelete(w.id)} className="text-text-muted p-2" aria-label={`Hapus ${w.name}`}>
+                <Trash2 className="w-[18px] h-[18px]" />
               </button>
             </div>
           ))}
         </div>
       )}
 
-      {sheetOpen && <WalletFormSheet
-        open
-        onClose={() => setSheetOpen(false)}
-        initial={editing ?? undefined}
-        onSubmit={async (payload) => {
-          if (editing) {
-            await updateWallet(editing.id, payload)
-          } else {
-            await addWallet(payload)
-          }
-        }}
-      />}
+      {!loading && wallets.length > 0 && (
+        <button
+          onClick={openCreate}
+          className="mt-3 w-full flex items-center justify-center gap-2 border-2 border-dashed border-brand/40 text-brand rounded-2xl py-4 font-bold"
+        >
+          <Plus className="w-5 h-5" /> Tambah akun
+        </button>
+      )}
+
+      {sheetOpen && (
+        <WalletFormSheet
+          open
+          onClose={() => setSheetOpen(false)}
+          initial={editing ?? undefined}
+          onSubmit={async (payload) => {
+            if (editing) {
+              await updateWallet(editing.id, payload)
+            } else {
+              await addWallet(payload)
+            }
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Mic, Square } from 'lucide-react'
+import { Mic, Square, ArrowUpRight, ArrowDownLeft, ChevronDown } from 'lucide-react'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button } from '../../components/ui/Button'
+import { IconGlyph } from '../../components/ui/CategoryIcon'
 import { useWallets } from '../wallets/useWallets'
 import { useCategories } from '../categories/useCategories'
 import { useVoiceInput } from '../../lib/useVoiceInput'
@@ -119,105 +120,144 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
     })
   }
 
-  return (
-    <Sheet open={open} onClose={onClose} title={initial ? 'Edit Transaksi' : 'Transaksi Baru'}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {!initial &&
-          (voice.supported ? (
-            <button
-              type="button"
-              onClick={handleVoice}
-              className={`flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium border ${
-                voice.listening
-                  ? 'bg-expense-soft border-expense text-expense animate-pulse'
-                  : 'bg-brand-soft border-brand text-brand'
-              }`}
-            >
-              {voice.listening ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-              {voice.listening ? 'Mendengarkan... ketuk untuk berhenti' : 'Isi dengan suara'}
-            </button>
-          ) : (
-            <p className="text-xs text-text-muted text-center -mb-1">
-              Input suara belum didukung di browser ini. Coba buka dengan Chrome, Edge, atau Safari.
-            </p>
-          ))}
-        {voice.error && <p className="text-expense text-sm">{voice.error}</p>}
+  const fieldBase =
+    'w-full bg-surface-raised border border-border rounded-2xl px-3.5 py-3 outline-none focus:border-brand text-sm'
 
-        <div className="flex bg-surface-raised border border-border rounded-xl p-1">
-          {(['expense', 'income'] as const).map((t) => (
-            <button
-              type="button"
-              key={t}
-              onClick={() => setType(t)}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
-                type === t
-                  ? t === 'expense'
-                    ? 'bg-expense-soft text-expense'
-                    : 'bg-income-soft text-income'
-                  : 'text-text-muted'
-              }`}
-            >
-              {t === 'expense' ? 'Pengeluaran' : 'Pemasukan'}
-            </button>
-          ))}
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={initial ? 'Edit Transaksi' : 'Transaksi Baru'}
+      footer={
+        <Button type="submit" form="trx-form" disabled={saving || deleting} className="w-full">
+          {saving ? 'Menyimpan...' : 'Simpan'}
+        </Button>
+      }
+    >
+      <form id="trx-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* Tipe */}
+        <div className="flex bg-surface-raised border border-border rounded-2xl p-1">
+          {(['expense', 'income'] as const).map((t) => {
+            const active = type === t
+            const Icon = t === 'expense' ? ArrowUpRight : ArrowDownLeft
+            return (
+              <button
+                type="button"
+                key={t}
+                onClick={() => setType(t)}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[15px] font-semibold transition-colors ${
+                  active
+                    ? t === 'expense'
+                      ? 'bg-expense-soft text-expense'
+                      : 'bg-income-soft text-income'
+                    : 'text-text-muted'
+                }`}
+              >
+                <Icon className="w-4 h-4" strokeWidth={2.4} />
+                {t === 'expense' ? 'Pengeluaran' : 'Pemasukan'}
+              </button>
+            )
+          })}
         </div>
 
+        {/* Jumlah — pertama dan terbesar, mikrofon di sampingnya */}
         <div>
-          <label className="text-sm text-text-muted mb-2 block">Jumlah</label>
-          <div className="flex items-center bg-surface-raised border border-border rounded-xl px-4 py-3 focus-within:border-brand">
-            <span className="text-text-muted mr-2">Rp</span>
+          <div className="flex items-center gap-3 bg-surface-raised border border-border rounded-3xl pl-5 pr-4 py-4 focus-within:border-brand">
+            <div className="flex-1 min-w-0">
+              <label className="text-sm text-text-muted block mb-0.5">Jumlah</label>
+              <div className="flex items-baseline gap-2">
+                <span className="font-num text-xl font-semibold text-text-muted">Rp</span>
+                <input
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  inputMode="numeric"
+                  placeholder="0"
+                  autoFocus
+                  className="flex-1 min-w-0 bg-transparent outline-none font-num text-4xl font-bold placeholder:text-text-faint"
+                />
+              </div>
+            </div>
+            {!initial && voice.supported && (
+              <button
+                type="button"
+                onClick={handleVoice}
+                aria-label={voice.listening ? 'Berhenti merekam' : 'Isi dengan suara'}
+                className={`shrink-0 w-12 h-12 rounded-full flex items-center justify-center ${
+                  voice.listening ? 'bg-expense-soft text-expense animate-pulse' : 'bg-brand-soft text-brand'
+                }`}
+              >
+                {voice.listening ? <Square className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+              </button>
+            )}
+          </div>
+          {!initial && !voice.supported && (
+            <p className="text-xs text-text-muted mt-2">
+              Input suara belum didukung di browser ini. Coba buka dengan Chrome, Edge, atau Safari.
+            </p>
+          )}
+          {voice.listening && <p className="text-xs text-expense mt-2">Mendengarkan... ketuk untuk berhenti</p>}
+          {voice.error && <p className="text-expense text-sm mt-2">{voice.error}</p>}
+        </div>
+
+        {/* Tanggal & Dompet — satu baris */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="min-w-0">
+            <label className="text-sm text-text-muted mb-1.5 block">Tanggal & Jam</label>
             <input
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              inputMode="numeric"
-              placeholder="0"
-              autoFocus
-              className="flex-1 bg-transparent outline-none text-lg tabular-nums"
+              type="datetime-local"
+              value={dateStr}
+              onChange={(e) => setDateStr(e.target.value)}
+              className={`${fieldBase} min-w-0`}
             />
+          </div>
+          <div className="min-w-0">
+            <label className="text-sm text-text-muted mb-1.5 block">Dompet</label>
+            <div className="relative">
+              <select
+                value={walletId}
+                onChange={(e) => setWalletId(e.target.value)}
+                className={`${fieldBase} appearance-none pr-9 truncate`}
+              >
+                {wallets.length === 0 && <option value="">Belum ada dompet</option>}
+                {wallets.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-text-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
           </div>
         </div>
 
-        <div>
-          <label className="text-sm text-text-muted mb-2 block">Tanggal & Jam</label>
-          <input
-            type="datetime-local"
-            value={dateStr}
-            onChange={(e) => setDateStr(e.target.value)}
-            className="w-full bg-surface-raised border border-border rounded-xl px-3 py-3 outline-none focus:border-brand text-sm"
-          />
-        </div>
-        <div>
-          <label className="text-sm text-text-muted mb-2 block">Dompet</label>
-          <select
-            value={walletId}
-            onChange={(e) => setWalletId(e.target.value)}
-            className="w-full bg-surface-raised border border-border rounded-xl px-3 py-3 outline-none focus:border-brand text-sm"
-          >
-            {wallets.length === 0 && <option value="">Belum ada dompet</option>}
-            {wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.icon} {w.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
+        {/* Kategori */}
         <div>
           <label className="text-sm text-text-muted mb-2 block">Kategori</label>
           <div className="grid grid-cols-4 gap-2">
-            {filteredCategories.map((c) => (
-              <button
-                type="button"
-                key={c.id}
-                onClick={() => setCategoryId(c.id)}
-                className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl border text-[11px] leading-tight ${
-                  categoryId === c.id ? 'border-brand bg-brand-soft' : 'border-border bg-surface-raised'
-                }`}
-              >
-                <span className="text-lg">{c.icon}</span>
-                <span className="line-clamp-2 text-center break-words">{c.name}</span>
-              </button>
-            ))}
+            {filteredCategories.map((c) => {
+              const selected = categoryId === c.id
+              return (
+                <button
+                  type="button"
+                  key={c.id}
+                  onClick={() => setCategoryId(c.id)}
+                  className={`flex flex-col items-center gap-1.5 px-1 py-2.5 rounded-2xl border text-[11.5px] leading-tight min-h-[84px] ${
+                    selected
+                      ? 'border-brand bg-brand-soft text-brand font-bold'
+                      : 'border-border bg-surface-raised text-text font-medium'
+                  }`}
+                >
+                  <span
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                      selected ? 'bg-surface text-brand' : 'bg-brand-soft text-brand'
+                    }`}
+                  >
+                    <IconGlyph icon={c.icon} className="w-[18px] h-[18px]" />
+                  </span>
+                  <span className="line-clamp-2 text-center break-words">{c.name}</span>
+                </button>
+              )
+            })}
             {filteredCategories.length === 0 && (
               <p className="text-sm text-text-muted col-span-4">Belum ada kategori untuk tipe ini.</p>
             )}
@@ -225,19 +265,16 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
         </div>
 
         <div>
-          <label className="text-sm text-text-muted mb-2 block">Deskripsi (opsional)</label>
+          <label className="text-sm text-text-muted mb-1.5 block">Deskripsi (opsional)</label>
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Contoh: telor sepapan, mie"
-            className="w-full bg-surface-raised border border-border rounded-xl px-4 py-3 outline-none focus:border-brand"
+            className={fieldBase}
           />
         </div>
 
         {error && <p className="text-expense text-sm">{error}</p>}
-        <Button type="submit" disabled={saving || deleting} className="w-full mt-2">
-          {saving ? 'Menyimpan...' : 'Simpan'}
-        </Button>
         {initial && onDelete && (
           <Button type="button" variant="danger" disabled={saving || deleting} onClick={handleDelete} className="w-full">
             {deleting ? 'Menghapus...' : 'Hapus Transaksi'}

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button } from '../../components/ui/Button'
+import { IconGlyph, ChipIcon } from '../../components/ui/CategoryIcon'
 import type { Category, CategoryGroup, TransactionType } from '../../types'
 
 const ICON_GROUPS: { label: string; icons: string[] }[] = [
@@ -69,7 +70,7 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
               key={t}
               onClick={() => setType(t)}
               className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                type === t ? 'bg-brand text-bg' : 'text-text-muted'
+                type === t ? 'bg-brand text-white' : 'text-text-muted'
               }`}
             >
               {t === 'expense' ? 'Pengeluaran' : 'Pemasukan'}
@@ -110,7 +111,7 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
         <div>
           <label className="text-sm text-text-muted mb-2 flex items-center justify-between">
             <span>Ikon</span>
-            <span className="text-lg">{icon}</span>
+            <ChipIcon icon={icon} size="sm" />
           </label>
           <div className="max-h-56 overflow-y-auto border border-border rounded-xl p-3 flex flex-col gap-3">
             {ICON_GROUPS.map((group) => (
@@ -126,7 +127,7 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
                         icon === opt ? 'border-brand bg-brand-soft' : 'border-border bg-surface-raised'
                       }`}
                     >
-                      {opt}
+                      <IconGlyph icon={opt} className="w-[18px] h-[18px] text-brand" />
                     </button>
                   ))}
                 </div>
