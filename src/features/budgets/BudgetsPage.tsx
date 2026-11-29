@@ -39,13 +39,13 @@ export function BudgetsPage() {
   return (
     <div>
       {/* Kartu bulan berjalan */}
-      <div className="flex items-center gap-3 bg-surface border border-border card-shadow rounded-3xl p-5 mb-4">
+      <div className="flex items-center gap-3 bg-surface border-2 border-border card-shadow rounded-[20px] p-5 mb-4">
         <div className="flex-1 min-w-0">
           <p className="text-sm text-text-muted">Bulan ini</p>
           <p className="font-display text-[28px] font-bold leading-tight mb-2.5" style={{ fontFamily: 'var(--font-display)' }}>
             Sisa {daysLeft} hari
           </p>
-          <div className="h-2.5 rounded-full bg-brand-soft overflow-hidden mb-2">
+          <div className="h-3.5 rounded-full bg-brand-soft border-2 border-border overflow-hidden mb-2">
             <div className="h-full rounded-full bg-brand" style={{ width: `${idealPct}%` }} />
           </div>
           <p className="text-xs text-text-muted">
@@ -71,7 +71,7 @@ export function BudgetsPage() {
             const expectedSoFar = b.dailyPace * dayOfMonth(month)
             const aheadOfPace = b.spent > expectedSoFar
             return (
-              <div key={b.id} className="bg-surface border border-border card-shadow rounded-3xl p-5">
+              <div key={b.id} className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="min-w-0">
                     <p className="font-bold text-[22px] leading-tight truncate" style={{ fontFamily: 'var(--font-display)' }}>
@@ -98,11 +98,11 @@ export function BudgetsPage() {
 
                 {/* Bar + garis laju ideal */}
                 <div className="relative mb-3">
-                  <div className={`h-3 rounded-full overflow-hidden ${trackColor[status]}`}>
+                  <div className={`h-4 rounded-full overflow-hidden border-2 border-border ${trackColor[status]}`}>
                     <div className={`h-full rounded-full ${barColor[status]}`} style={{ width: `${Math.min(100, b.percentage)}%` }} />
                   </div>
                   <span
-                    className="absolute -top-1 h-5 w-[3px] rounded-full bg-text"
+                    className="absolute -top-1 h-6 w-[3px] rounded-full bg-text"
                     style={{ left: `calc(${Math.min(100, idealPct)}% - 1.5px)` }}
                     aria-hidden
                   />
@@ -119,7 +119,7 @@ export function BudgetsPage() {
                 {status !== 'over' && (
                   <div
                     className={`mt-3 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold ${
-                      aheadOfPace ? 'bg-warn-soft text-warn-text' : 'bg-brand-tint text-brand'
+                      aheadOfPace ? 'bg-warn-soft text-warn-text' : 'bg-brand-tint text-brand-ink'
                     }`}
                   >
                     {aheadOfPace ? <TrendingUp className="w-4 h-4 shrink-0" /> : <TrendingDown className="w-4 h-4 shrink-0" />}
@@ -135,7 +135,7 @@ export function BudgetsPage() {
       {!loading && budgets.length > 0 && (
         <button
           onClick={openCreate}
-          className="mt-4 mb-2 w-full flex items-center justify-center gap-2 border-2 border-dashed border-brand/40 text-brand rounded-2xl py-4 font-bold"
+          className="mt-4 mb-2 w-full flex items-center justify-center gap-2 border-2 border-dashed border-border text-text rounded-2xl py-4 font-bold"
         >
           <Plus className="w-5 h-5" /> Buat Anggaran
         </button>

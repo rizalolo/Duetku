@@ -10,7 +10,7 @@ export function AnggaranHutangPage({ defaultTab = 'anggaran' }: { defaultTab?: T
   return (
     <div className="px-5 pt-5">
       <h1 className="text-[28px] font-bold mb-3">Anggaran</h1>
-      <div className="flex bg-surface border border-border rounded-full p-1 mb-4 card-shadow">
+      <div className="flex bg-surface border-2 border-border rounded-full p-1 mb-4 card-shadow">
         {(['anggaran', 'hutang'] as const).map((t) => (
           <button
             key={t}

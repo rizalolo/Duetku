@@ -121,7 +121,7 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
   }
 
   const fieldBase =
-    'w-full bg-surface-raised border border-border rounded-2xl px-3.5 py-3 outline-none focus:border-brand text-sm'
+    'w-full bg-surface-raised border-2 border-border rounded-2xl px-3.5 py-3 outline-none focus:border-brand text-sm'
 
   return (
     <Sheet
@@ -136,7 +136,7 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
     >
       <form id="trx-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
         {/* Tipe */}
-        <div className="flex bg-surface-raised border border-border rounded-2xl p-1">
+        <div className="flex bg-surface-raised border-2 border-border rounded-2xl p-1">
           {(['expense', 'income'] as const).map((t) => {
             const active = type === t
             const Icon = t === 'expense' ? ArrowUpRight : ArrowDownLeft
@@ -162,7 +162,7 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
 
         {/* Jumlah — pertama dan terbesar, mikrofon di sampingnya */}
         <div>
-          <div className="flex items-center gap-3 bg-surface-raised border border-border rounded-3xl pl-5 pr-4 py-4 focus-within:border-brand">
+          <div className="flex items-center gap-3 bg-surface-raised border-2 border-border rounded-[20px] pl-5 pr-4 py-4 focus-within:border-brand">
             <div className="flex-1 min-w-0">
               <label className="text-sm text-text-muted block mb-0.5">Jumlah</label>
               <div className="flex items-baseline gap-2">
@@ -183,7 +183,7 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
                 onClick={handleVoice}
                 aria-label={voice.listening ? 'Berhenti merekam' : 'Isi dengan suara'}
                 className={`shrink-0 w-12 h-12 rounded-full flex items-center justify-center ${
-                  voice.listening ? 'bg-expense-soft text-expense animate-pulse' : 'bg-brand-soft text-brand'
+                  voice.listening ? 'bg-expense-soft text-expense animate-pulse' : 'bg-brand-soft text-brand-ink'
                 }`}
               >
                 {voice.listening ? <Square className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
@@ -241,15 +241,15 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
                   type="button"
                   key={c.id}
                   onClick={() => setCategoryId(c.id)}
-                  className={`flex flex-col items-center gap-1.5 px-1 py-2.5 rounded-2xl border text-[11.5px] leading-tight min-h-[84px] ${
+                  className={`flex flex-col items-center gap-1.5 px-1 py-2.5 rounded-2xl border-2 text-[11.5px] leading-tight min-h-[84px] ${
                     selected
-                      ? 'border-brand bg-brand-soft text-brand font-bold'
+                      ? 'border-brand bg-brand-soft text-brand-ink font-bold'
                       : 'border-border bg-surface-raised text-text font-medium'
                   }`}
                 >
                   <span
                     className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                      selected ? 'bg-surface text-brand' : 'bg-brand-soft text-brand'
+                      selected ? 'bg-surface text-brand-ink' : 'bg-brand-soft text-brand-ink'
                     }`}
                   >
                     <IconGlyph icon={c.icon} className="w-[18px] h-[18px]" />

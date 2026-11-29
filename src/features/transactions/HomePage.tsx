@@ -8,7 +8,7 @@ import { useAuth } from '../auth/AuthContext'
 import { TransactionFormSheet } from './TransactionFormSheet'
 import { BudgetAlerts } from '../budgets/BudgetAlerts'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { CeliAvatar } from '../../components/ui/Celi'
+import { Celi, CeliAvatar } from '../../components/ui/Celi'
 import { ChipIcon } from '../../components/ui/CategoryIcon'
 import { Money } from '../../components/ui/Money'
 import { formatRupiah, formatDate, monthKey } from '../../lib/format'
@@ -77,7 +77,7 @@ export function HomePage() {
             <h1 className="text-[26px] font-bold leading-tight">Beranda</h1>
           </div>
         </div>
-        <div className="flex bg-surface border border-border rounded-full p-1 text-sm shrink-0">
+        <div className="flex bg-surface border-2 border-border rounded-full p-1 text-sm shrink-0">
           {(['week', 'month'] as const).map((p) => (
             <button
               key={p}
@@ -95,7 +95,7 @@ export function HomePage() {
         <button
           onClick={() => setOffset((o) => o - 1)}
           aria-label="Periode sebelumnya"
-          className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-text"
+          className="w-10 h-10 rounded-full bg-surface border-2 border-border flex items-center justify-center text-text"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -104,49 +104,52 @@ export function HomePage() {
           onClick={() => setOffset((o) => o + 1)}
           disabled={offset >= 0}
           aria-label="Periode berikutnya"
-          className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-text disabled:opacity-35"
+          className="w-10 h-10 rounded-full bg-surface border-2 border-border flex items-center justify-center text-text disabled:opacity-35"
         >
           <ChevronRight className="w-5 h-5" />
         </button>
       </div>
 
-      {/* Kartu utama biru */}
-      <div className="bg-hero text-white rounded-[28px] p-5 mb-5 shadow-[0_14px_30px_-14px_var(--color-hero)]">
-        <p className="text-sm text-white/75 mb-1">Arus Kas Bersih</p>
-        <div className="mb-4">
-          <Money value={net} size={40} showPlus />
-        </div>
-
-        <div className="h-2.5 rounded-full bg-accent overflow-hidden mb-2">
-          <div className="h-full rounded-full bg-white" style={{ width: `${barFill}%` }} />
-        </div>
-        <div className="flex items-center justify-between text-xs mb-4 gap-2">
-          <span className="text-white/90 font-semibold">
-            {totalIncome > 0
-              ? `Keluar ${Math.round(spentPct)}% dari pemasukan`
-              : totalExpense > 0
-                ? 'Belum ada pemasukan'
-                : 'Belum ada transaksi'}
-          </span>
-          {totalIncome > 0 && (
-            <span className="text-accent font-bold shrink-0">
-              {spentPct <= 100 ? `Sisa ${Math.round(100 - spentPct)}%` : 'Melebihi pemasukan'}
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-hero-deep rounded-2xl px-3.5 py-3 min-w-0">
-            <p className="flex items-center gap-1.5 text-xs text-white/75 mb-0.5">
-              <ArrowDownLeft className="w-3.5 h-3.5" /> Masuk
-            </p>
-            <p className="font-num font-bold text-lg truncate">{formatRupiah(totalIncome)}</p>
+      {/* Kartu utama (maskot menyembul di kanan atas) */}
+      <div className="relative mt-12 mb-5">
+        <Celi mood={net < 0 ? 'worried' : 'smile'} size={112} className="absolute -top-[58px] right-3 z-10" />
+        <div className="bg-hero text-white rounded-[24px] p-5 border-2 border-border card-shadow">
+          <p className="text-sm text-white/85 mb-1">Arus Kas Bersih</p>
+          <div className="mb-4">
+            <Money value={net} size={40} showPlus />
           </div>
-          <div className="bg-hero-deep rounded-2xl px-3.5 py-3 min-w-0">
-            <p className="flex items-center gap-1.5 text-xs text-white/75 mb-0.5">
-              <ArrowUpRight className="w-3.5 h-3.5" /> Keluar
-            </p>
-            <p className="font-num font-bold text-lg truncate">{formatRupiah(totalExpense)}</p>
+
+          <div className="h-3 rounded-full bg-accent border-2 border-border overflow-hidden mb-2">
+            <div className="h-full bg-[#fffdf5]" style={{ width: `${barFill}%` }} />
+          </div>
+          <div className="flex items-center justify-between text-xs mb-4 gap-2">
+            <span className="text-white font-semibold">
+              {totalIncome > 0
+                ? `Keluar ${Math.round(spentPct)}% dari pemasukan`
+                : totalExpense > 0
+                  ? 'Belum ada pemasukan'
+                  : 'Belum ada transaksi'}
+            </span>
+            {totalIncome > 0 && (
+              <span className="text-accent font-bold shrink-0">
+                {spentPct <= 100 ? `Sisa ${Math.round(100 - spentPct)}%` : 'Melebihi pemasukan'}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="@container bg-surface text-text border-2 border-border rounded-2xl px-3 py-2.5 min-w-0">
+              <p className="flex items-center gap-1.5 text-xs text-text-muted mb-0.5">
+                <ArrowDownLeft className="w-3.5 h-3.5" /> Masuk
+              </p>
+              <FitRupiah value={totalIncome} />
+            </div>
+            <div className="@container bg-surface text-text border-2 border-border rounded-2xl px-3 py-2.5 min-w-0">
+              <p className="flex items-center gap-1.5 text-xs text-text-muted mb-0.5">
+                <ArrowUpRight className="w-3.5 h-3.5" /> Keluar
+              </p>
+              <FitRupiah value={totalExpense} />
+            </div>
           </div>
         </div>
       </div>
@@ -172,16 +175,16 @@ export function HomePage() {
           {grouped.map(([date, items]) => (
             <div key={date}>
               <p className="text-sm font-semibold text-text-muted mb-2">{date}</p>
-              <div className="flex flex-col gap-2.5">
-                {items.map((t) => {
+              <div className="flex flex-col bg-surface border-2 border-border card-shadow rounded-[20px] px-3.5">
+                {items.map((t, i) => {
                   const cat = categoryMap.get(t.categoryId)
                   return (
                     <button
                       key={t.id}
                       onClick={() => setEditingTx(t)}
-                      className="w-full flex items-center gap-3 bg-surface border border-border card-shadow rounded-2xl p-3.5 text-left"
+                      className={`w-full flex items-center gap-3 py-3 text-left ${i > 0 ? 'border-t-2 border-dotted border-line' : ''}`}
                     >
-                      <ChipIcon icon={cat?.icon ?? '❔'} size="lg" />
+                      <ChipIcon icon={cat?.icon ?? '❔'} size="lg" tone={t.type === 'income' ? 'income' : cat?.group ?? 'neutral'} />
                       <div className="flex-1 min-w-0">
                         <p className="font-bold truncate">{cat?.name ?? 'Tanpa kategori'}</p>
                         {t.description && <p className="text-sm text-text-muted truncate">{t.description}</p>}
@@ -213,5 +216,22 @@ export function HomePage() {
         />
       )}
     </div>
+  )
+}
+
+/**
+ * Nominal rupiah yang otomatis mengecil mengikuti lebar kotaknya, jadi selalu muat satu baris
+ * dan tidak pernah terpotong ("…"). Ukuran maksimal 18px; makin panjang angkanya makin kecil.
+ * Kotak pembungkusnya harus punya class `@container`.
+ */
+function FitRupiah({ value }: { value: number }) {
+  const text = formatRupiah(value)
+  return (
+    <p
+      className="font-num font-bold leading-tight whitespace-nowrap"
+      style={{ fontSize: `clamp(10px, ${(100 / (text.length * 0.62)).toFixed(2)}cqw, 18px)` }}
+    >
+      {text}
+    </p>
   )
 }

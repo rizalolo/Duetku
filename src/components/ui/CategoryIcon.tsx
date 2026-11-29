@@ -47,24 +47,35 @@ export function IconGlyph({ icon, className = 'w-5 h-5' }: { icon: string; class
 }
 
 const SIZES = {
-  sm: { box: 'w-8 h-8 rounded-[10px]', icon: 'w-4 h-4' },
-  md: { box: 'w-10 h-10 rounded-xl', icon: 'w-5 h-5' },
-  lg: { box: 'w-11 h-11 rounded-2xl', icon: 'w-[22px] h-[22px]' },
+  sm: { box: 'w-8 h-8 rounded-full', icon: 'w-4 h-4' },
+  md: { box: 'w-10 h-10 rounded-full', icon: 'w-5 h-5' },
+  lg: { box: 'w-11 h-11 rounded-full', icon: 'w-[22px] h-[22px]' },
 }
 
-/** Ikon garis di dalam chip biru — gaya utama di seluruh app */
+/** Warna chip: kebutuhan (teal), keinginan (emas), pemasukan (hijau), netral (default) */
+const TONES = {
+  neutral: 'bg-brand-soft text-brand-ink',
+  needs: 'bg-brand-soft text-brand-ink',
+  wants: 'bg-accent/35 text-text',
+  income: 'bg-income-soft text-income',
+}
+export type ChipTone = keyof typeof TONES
+
+/** Ikon garis di dalam chip bulat beroutline — gaya utama di seluruh app */
 export function ChipIcon({
   icon,
   size = 'md',
+  tone = 'neutral',
   className = '',
 }: {
   icon: string
   size?: keyof typeof SIZES
+  tone?: ChipTone
   className?: string
 }) {
   const s = SIZES[size]
   return (
-    <span className={`inline-flex items-center justify-center shrink-0 bg-brand-soft text-brand ${s.box} ${className}`}>
+    <span className={`inline-flex items-center justify-center shrink-0 border-2 border-border ${TONES[tone]} ${s.box} ${className}`}>
       <IconGlyph icon={icon} className={s.icon} />
     </span>
   )

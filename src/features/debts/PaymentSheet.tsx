@@ -52,7 +52,7 @@ export function PaymentSheet({ debt, onClose, onSubmit }: PaymentSheetProps) {
         </p>
         <div>
           <label className="text-sm text-text-muted mb-2 block">Jumlah</label>
-          <div className="flex items-center bg-surface-raised border border-border rounded-xl px-4 py-3 focus-within:border-brand">
+          <div className="flex items-center bg-surface-raised border-2 border-border rounded-xl px-4 py-3 focus-within:border-brand">
             <span className="text-text-muted mr-2">Rp</span>
             <input
               value={amount}
@@ -63,7 +63,7 @@ export function PaymentSheet({ debt, onClose, onSubmit }: PaymentSheetProps) {
               className="flex-1 bg-transparent outline-none tabular-nums"
             />
           </div>
-          <button type="button" onClick={() => setAmount(String(remaining))} className="text-sm text-brand mt-2">
+          <button type="button" onClick={() => setAmount(String(remaining))} className="text-sm text-brand-ink mt-2">
             {isDebt ? 'Bayar lunas' : 'Terima semua'}
           </button>
         </div>
@@ -74,7 +74,7 @@ export function PaymentSheet({ debt, onClose, onSubmit }: PaymentSheetProps) {
           <select
             value={walletId}
             onChange={(e) => setWalletId(e.target.value)}
-            className="w-full bg-surface-raised border border-border rounded-xl px-3 py-3 outline-none focus:border-brand text-sm"
+            className="w-full bg-surface-raised border-2 border-border rounded-xl px-3 py-3 outline-none focus:border-brand text-sm"
           >
             {wallets.length === 0 && <option value="">Belum ada dompet</option>}
             {wallets.map((w) => (

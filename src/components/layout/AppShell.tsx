@@ -19,11 +19,17 @@ function Tab({ to, label, icon: Icon, end }: (typeof leftItems)[number]) {
     <NavLink to={to} end={end} className="flex justify-center">
       {({ isActive }) => (
         <span
-          className={`flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-2xl text-[11px] ${
-            isActive ? 'bg-brand-soft text-brand font-bold' : 'text-text-muted font-medium'
+          className={`flex flex-col items-center gap-0.5 text-[11px] ${
+            isActive ? 'text-text font-bold' : 'text-text-muted font-semibold'
           }`}
         >
-          <Icon className="w-5 h-5" strokeWidth={isActive ? 2.2 : 1.9} />
+          <span
+            className={`flex items-center justify-center w-12 h-7 rounded-full border-2 ${
+              isActive ? 'bg-accent text-on-accent border-border' : 'border-transparent'
+            }`}
+          >
+            <Icon className="w-5 h-5" strokeWidth={2.2} />
+          </span>
           {label}
         </span>
       )}
@@ -42,7 +48,7 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 bg-surface border-t border-border safe-bottom z-40">
+      <nav className="fixed bottom-0 inset-x-0 bg-surface border-t-2 border-border safe-bottom z-40">
         <div className="max-w-lg mx-auto grid grid-cols-5 items-end px-2 pt-2 pb-2">
           {leftItems.map((i) => (
             <Tab key={i.to} {...i} />
@@ -52,9 +58,9 @@ export function AppShell() {
               onClick={() => setAddOpen(true)}
               disabled={wallets.length === 0}
               aria-label="Tambah transaksi"
-              className="-mt-9 w-16 h-16 rounded-full bg-brand text-white flex items-center justify-center ring-[6px] ring-surface shadow-[0_10px_24px_-6px_var(--color-brand)] disabled:opacity-40"
+              className="-mt-9 w-16 h-16 rounded-full bg-accent text-on-accent border-2 border-border shadow-[0_3px_0_var(--color-ol)] flex items-center justify-center active:translate-y-[2px] active:shadow-none disabled:opacity-40"
             >
-              <Plus className="w-8 h-8" strokeWidth={2.4} />
+              <Plus className="w-8 h-8" strokeWidth={2.8} />
             </button>
           </div>
           {rightItems.map((i) => (

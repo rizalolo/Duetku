@@ -54,12 +54,12 @@ export function BudgetFormSheet({ open, onClose, onSubmit, initial }: BudgetForm
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Contoh: Makan/jajan"
-            className="w-full bg-surface-raised border border-border rounded-xl px-4 py-3 outline-none focus:border-brand"
+            className="w-full bg-surface-raised border-2 border-border rounded-xl px-4 py-3 outline-none focus:border-brand"
           />
         </div>
         <div>
           <label className="text-sm text-text-muted mb-2 block">Limit per bulan</label>
-          <div className="flex items-center bg-surface-raised border border-border rounded-xl px-4 py-3 focus-within:border-brand">
+          <div className="flex items-center bg-surface-raised border-2 border-border rounded-xl px-4 py-3 focus-within:border-brand">
             <span className="text-text-muted mr-2">Rp</span>
             <input
               value={limit}
@@ -78,7 +78,7 @@ export function BudgetFormSheet({ open, onClose, onSubmit, initial }: BudgetForm
                 type="button"
                 key={c.id}
                 onClick={() => toggle(c.id)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-full border text-sm ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-full border-2 text-sm ${
                   selected.includes(c.id) ? 'border-brand bg-brand-soft' : 'border-border bg-surface-raised text-text-muted'
                 }`}
               >

@@ -6,10 +6,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants = {
-  primary: 'bg-brand text-white font-bold shadow-[0_8px_20px_-8px_var(--color-brand)] hover:brightness-110',
-  secondary: 'bg-surface-raised border border-border font-semibold hover:bg-surface',
+  primary: 'bg-brand text-white font-bold border-2 border-border shadow-[0_3px_0_var(--color-ol)] active:translate-y-[2px] active:shadow-none hover:brightness-110',
+  secondary: 'bg-surface-raised border-2 border-border font-semibold hover:bg-surface',
   ghost: 'hover:bg-surface-raised',
-  danger: 'bg-expense-soft text-expense font-semibold hover:brightness-110',
+  danger: 'bg-expense-soft text-expense font-semibold border-2 border-expense/50 hover:brightness-110',
 }
 
 export function Button({ variant = 'primary', className = '', children, ...props }: ButtonProps) {

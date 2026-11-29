@@ -43,13 +43,13 @@ export function DebtsPage() {
     <div className="grid grid-cols-2 gap-3 w-full">
       <button
         onClick={() => openCreate('debt')}
-        className="flex items-center justify-center gap-1.5 bg-brand text-white rounded-2xl py-3.5 font-bold shadow-[0_8px_20px_-8px_var(--color-brand)]"
+        className="flex items-center justify-center gap-1.5 bg-brand text-white rounded-2xl py-3.5 font-bold border-2 border-border shadow-[0_3px_0_var(--color-ol)]"
       >
         <Plus className="w-4 h-4" /> Catat hutang
       </button>
       <button
         onClick={() => openCreate('receivable')}
-        className="flex items-center justify-center gap-1.5 border-2 border-brand/50 text-brand rounded-2xl py-3.5 font-bold"
+        className="flex items-center justify-center gap-1.5 border-2 border-border text-text rounded-2xl py-3.5 font-bold"
       >
         <Plus className="w-4 h-4" /> Catat piutang
       </button>
@@ -59,7 +59,7 @@ export function DebtsPage() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="bg-surface border border-border card-shadow rounded-2xl p-4 min-w-0">
+        <div className="bg-surface border-2 border-border card-shadow rounded-2xl p-4 min-w-0">
           <div className="flex items-center gap-2 mb-2">
             <span className="w-7 h-7 rounded-lg bg-expense-soft text-expense flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" strokeWidth={2.4} />
@@ -70,7 +70,7 @@ export function DebtsPage() {
             {formatRupiahCompact(totalDebt)}
           </p>
         </div>
-        <div className="bg-surface border border-border card-shadow rounded-2xl p-4 min-w-0">
+        <div className="bg-surface border-2 border-border card-shadow rounded-2xl p-4 min-w-0">
           <div className="flex items-center gap-2 mb-2">
             <span className="w-7 h-7 rounded-lg bg-income-soft text-income flex items-center justify-center">
               <ArrowDownLeft className="w-4 h-4" strokeWidth={2.4} />
@@ -103,7 +103,7 @@ export function DebtsPage() {
               return (
                 <div
                   key={d.id}
-                  className={`bg-surface border border-border card-shadow rounded-3xl p-5 ${done ? 'opacity-60' : ''}`}
+                  className={`bg-surface border-2 border-border card-shadow rounded-[20px] p-5 ${done ? 'opacity-60' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div className="min-w-0">
@@ -154,7 +154,7 @@ export function DebtsPage() {
                       </span>
                     )}
                     {!done && (
-                      <button onClick={() => setPaying(d)} className="text-brand font-bold text-sm shrink-0">
+                      <button onClick={() => setPaying(d)} className="text-brand-ink font-bold text-sm shrink-0">
                         {isDebtKind ? 'Bayar' : 'Terima'}
                       </button>
                     )}

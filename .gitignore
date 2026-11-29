@@ -25,3 +25,5 @@ dist-ssr
 -e 
 .env.local
 .env
+
+.vercel

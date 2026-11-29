@@ -63,7 +63,7 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
   return (
     <Sheet open={open} onClose={onClose} title={initial ? 'Edit Kategori' : 'Kategori Baru'}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div className="flex bg-surface-raised border border-border rounded-xl p-1">
+        <div className="flex bg-surface-raised border-2 border-border rounded-xl p-1">
           {(['expense', 'income'] as const).map((t) => (
             <button
               type="button"
@@ -84,21 +84,21 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Contoh: Olahraga"
-            className="w-full bg-surface-raised border border-border rounded-xl px-4 py-3 outline-none focus:border-brand"
+            className="w-full bg-surface-raised border-2 border-border rounded-xl px-4 py-3 outline-none focus:border-brand"
           />
         </div>
 
         {type === 'expense' && (
           <div>
             <label className="text-sm text-text-muted mb-2 block">Kelompok</label>
-            <div className="flex bg-surface-raised border border-border rounded-xl p-1">
+            <div className="flex bg-surface-raised border-2 border-border rounded-xl p-1">
               {(['needs', 'wants'] as const).map((g) => (
                 <button
                   type="button"
                   key={g}
                   onClick={() => setGroup(g)}
                   className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                    group === g ? 'bg-surface text-text border border-border' : 'text-text-muted'
+                    group === g ? 'bg-surface text-text border-2 border-border' : 'text-text-muted'
                   }`}
                 >
                   {g === 'needs' ? 'Kebutuhan' : 'Keinginan'}
@@ -113,7 +113,7 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
             <span>Ikon</span>
             <ChipIcon icon={icon} size="sm" />
           </label>
-          <div className="max-h-56 overflow-y-auto border border-border rounded-xl p-3 flex flex-col gap-3">
+          <div className="max-h-56 overflow-y-auto border-2 border-border rounded-xl p-3 flex flex-col gap-3">
             {ICON_GROUPS.map((group) => (
               <div key={group.label}>
                 <p className="text-xs text-text-muted mb-1.5">{group.label}</p>
@@ -123,11 +123,11 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
                       type="button"
                       key={opt}
                       onClick={() => setIcon(opt)}
-                      className={`w-9 h-9 rounded-xl text-base flex items-center justify-center border shrink-0 ${
+                      className={`w-9 h-9 rounded-xl text-base flex items-center justify-center border-2 shrink-0 ${
                         icon === opt ? 'border-brand bg-brand-soft' : 'border-border bg-surface-raised'
                       }`}
                     >
-                      <IconGlyph icon={opt} className="w-[18px] h-[18px] text-brand" />
+                      <IconGlyph icon={opt} className="w-[18px] h-[18px] text-brand-ink" />
                     </button>
                   ))}
                 </div>

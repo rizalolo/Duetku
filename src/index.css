@@ -1,77 +1,95 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap');
 @import "tailwindcss";
 
 /*
-  Nilai warna diambil dari mockup. Utility Tailwind (bg-surface, text-brand, ...) membaca variabel ini,
-  jadi mode gelap/terang cukup menimpa NILAI variabel lewat [data-theme] tanpa ubah className.
+  Tema "Storybook Outline": warna diturunkan dari maskot (teal, krem, emas, oranye).
+  Utility Tailwind (bg-surface, text-brand, ...) membaca variabel ini, jadi mode gelap/terang
+  cukup menimpa NILAI variabel lewat [data-theme] tanpa ubah className.
   Default (tanpa atribut) = gelap, mengikuti perilaku sebelumnya.
+
+  Token khusus gaya ini:
+    --color-border   garis tepi tebal (outline) kartu, tombol, input
+    --color-line     pemisah tipis di dalam kartu (putus-putus)
+    --color-ol       warna bayangan "stiker" di bawah kartu/tombol
+    --color-brand    isian tombol/tab aktif (teks putih di atasnya)
+    --color-brand-ink warna brand sebagai TEKS/ikon di atas permukaan
+    --color-on-accent teks di atas emas (accent)
 */
 @theme {
-  --color-bg: #0a1224;
-  --color-surface: #131e36;
-  --color-surface-raised: #182544;
-  --color-border: #23324f;
+  --color-bg: #0e2622;
+  --color-surface: #14342f;
+  --color-surface-raised: #1a3e38;
+  --color-border: #3e9a8a;
+  --color-line: #2a524b;
+  --color-ol: #06130f;
 
-  --color-text: #eaf0fb;
-  --color-text-muted: #93a4c1;
-  --color-text-faint: #5a6b8c;
+  --color-text: #fff4d6;
+  --color-text-muted: #a9c7be;
+  --color-text-faint: #6f948b;
 
-  --color-brand: #3b82f6;
-  --color-brand-soft: #1b2c52;
-  --color-brand-tint: #172a4a;
-  --color-hero: #1d4ed8;
-  --color-hero-deep: #1636a0;
+  --color-brand: #1b7d6e;
+  --color-brand-ink: #6fd3bf;
+  --color-brand-soft: #1f4a43;
+  --color-brand-tint: #17413b;
+  --color-hero: #1f7a6c;
+  --color-hero-deep: #14584d;
 
-  --color-income: #34d399;
-  --color-income-soft: #34d39926;
-  --color-expense: #fb7185;
-  --color-expense-soft: #fb718526;
+  --color-income: #7fd99a;
+  --color-income-soft: #7fd99a26;
+  --color-expense: #ff9a6b;
+  --color-expense-soft: #ff9a6b26;
 
-  --color-accent: #f5b82e;
-  --color-warn: #f58a2e;
-  --color-warn-soft: #3a2a14;
-  --color-warn-text: #fdba74;
+  --color-accent: #f2b93b;
+  --color-on-accent: #14463f;
+  --color-warn: #e8731a;
+  --color-warn-soft: #3f2a14;
+  --color-warn-text: #ffc48a;
 
-  --color-needs: #3b82f6;
-  --color-wants: #f5b82e;
+  --color-needs: #4fc3ae;
+  --color-wants: #f2b93b;
 
-  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Gabarito', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Gabarito', ui-sans-serif, system-ui, sans-serif;
 }
 
 :root[data-theme='light'] {
-  --color-bg: #eef3fa;
-  --color-surface: #ffffff;
-  --color-surface-raised: #f6f9fd;
-  --color-border: #dde6f2;
+  --color-bg: #fff4d6;
+  --color-surface: #fffdf5;
+  --color-surface-raised: #fbf0ce;
+  --color-border: #14463f;
+  --color-line: #e3d3a0;
+  --color-ol: #14463f;
 
-  --color-text: #0e1a2e;
-  --color-text-muted: #5b6b86;
-  --color-text-faint: #9aa8bf;
+  --color-text: #14463f;
+  --color-text-muted: #4f746d;
+  --color-text-faint: #86a29b;
 
-  --color-brand: #2563eb;
-  --color-brand-soft: #dbe7fd;
-  --color-brand-tint: #eaf1fe;
+  --color-brand: #1f7a6c;
+  --color-brand-ink: #1f7a6c;
+  --color-brand-soft: #cfe8e2;
+  --color-brand-tint: #e5f2ee;
+  --color-hero: #288477;
+  --color-hero-deep: #1f6a5f;
 
-  --color-income: #0f9a6c;
-  --color-income-soft: #ddf5ea;
-  --color-expense: #cf2e56;
-  --color-expense-soft: #fde4ea;
+  --color-income: #1f7a6c;
+  --color-income-soft: #dff1e8;
+  --color-expense: #b8420a;
+  --color-expense-soft: #ffe0cc;
 
-  --color-warn-soft: #ffe8d1;
-  --color-warn-text: #9a4a00;
+  --color-warn-soft: #ffe2c4;
+  --color-warn-text: #7a3a00;
 
-  --color-needs: #2563eb;
+  --color-needs: #1f7a6c;
 }
 
 @layer base {
   html { color-scheme: dark; }
   html[data-theme='light'] { color-scheme: light; }
   body {
-    @apply bg-bg text-text font-sans antialiased;
+    @apply bg-bg text-text font-sans antialiased font-medium;
     transition: background-color 0.2s ease;
   }
-  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; }
+  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; font-weight: 800; }
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 999px; }
 }
@@ -92,6 +110,6 @@
     font-feature-settings: 'tnum' 1;
     white-space: nowrap;
   }
-  .card-shadow { box-shadow: 0 1px 2px rgb(15 30 70 / 0.04), 0 4px 14px rgb(15 30 70 / 0.05); }
-  :root:not([data-theme='light']) .card-shadow { box-shadow: none; }
+  /* bayangan tebal ala stiker di bawah kartu */
+  .card-shadow { box-shadow: 0 3px 0 var(--color-ol); }
 }

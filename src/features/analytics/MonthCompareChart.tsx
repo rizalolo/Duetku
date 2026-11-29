@@ -11,21 +11,21 @@ export function MonthCompareChart({ data }: { data: MonthTotal[] }) {
             dataKey="label"
             axisLine={false}
             tickLine={false}
-            tick={{ fill: '#8b90a0', fontSize: 11 }}
+            tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }}
           />
           <Tooltip
-            cursor={{ fill: '#ffffff08' }}
+            cursor={{ fill: 'var(--color-brand-tint)' }}
             contentStyle={{
-              background: '#1d2028',
-              border: '1px solid #2a2e38',
-              borderRadius: 10,
+              background: 'var(--color-surface)',
+              border: '2px solid var(--color-border)',
+              borderRadius: 12,
               fontSize: 12,
             }}
             formatter={(value) => formatRupiahCompact(Number(value))}
-            labelStyle={{ color: '#f2f3f5' }}
+            labelStyle={{ color: 'var(--color-text)' }}
           />
-          <Bar dataKey="income" fill="#34d399" radius={[3, 3, 0, 0]} />
-          <Bar dataKey="expense" fill="#fb7185" radius={[3, 3, 0, 0]} />
+          <Bar dataKey="income" fill="var(--color-income)" radius={[3, 3, 0, 0]} />
+          <Bar dataKey="expense" fill="var(--color-expense)" radius={[3, 3, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

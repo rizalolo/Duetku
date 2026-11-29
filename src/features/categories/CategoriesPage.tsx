@@ -25,7 +25,7 @@ function Section({
           <button
             key={c.id}
             onClick={() => onEdit(c)}
-            className="flex items-center gap-3 bg-surface border border-border card-shadow rounded-2xl p-3 text-left"
+            className="flex items-center gap-3 bg-surface border-2 border-border card-shadow rounded-2xl p-3 text-left"
           >
             <ChipIcon icon={c.icon} size="md" />
             <p className="flex-1 text-sm font-medium truncate">{c.name}</p>

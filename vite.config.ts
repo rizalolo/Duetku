@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'Keuangan',
         short_name: 'Keuangan',
         description: 'Pencatatan keuangan pribadi',
-        theme_color: '#080B12',
-        background_color: '#080B12',
+        theme_color: '#0E2622',
+        background_color: '#0E2622',
         display: 'standalone',
         start_url: '/',
         icons: [

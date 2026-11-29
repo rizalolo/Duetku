@@ -23,8 +23,8 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-[#0a1224]/55" onClick={onClose} />
-      <div className="relative w-full sm:max-w-md bg-surface rounded-t-[28px] sm:rounded-[28px] max-h-[94vh] flex flex-col">
+      <div className="absolute inset-0 bg-[#06130f]/60" onClick={onClose} />
+      <div className="relative w-full sm:max-w-md bg-surface rounded-t-[24px] sm:rounded-[24px] border-2 border-b-0 sm:border-b-2 border-border max-h-[94vh] flex flex-col">
         <div className="pt-2.5 pb-1 flex justify-center sm:hidden">
           <span className="w-10 h-1 rounded-full bg-border" />
         </div>
@@ -35,7 +35,7 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
           </button>
         </div>
         <div className="px-5 pb-5 overflow-y-auto flex-1">{children}</div>
-        {footer && <div className="px-5 pt-3 pb-5 safe-bottom bg-surface rounded-b-[28px]">{footer}</div>}
+        {footer && <div className="px-5 pt-3 pb-5 safe-bottom bg-surface rounded-b-[24px]">{footer}</div>}
       </div>
     </div>
   )

@@ -15,7 +15,7 @@ export function MonthlyBars({ data }: { data: MonthBar[] }) {
       {/* garis bantu putus-putus */}
       <div className="absolute inset-x-0 top-0 flex flex-col justify-between pointer-events-none" style={{ height: H }}>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="border-t border-dashed border-border" />
+          <div key={i} className="border-t border-dashed border-line" />
         ))}
       </div>
       <div className="relative flex items-end justify-between gap-2">

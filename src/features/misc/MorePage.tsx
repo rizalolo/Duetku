@@ -25,7 +25,7 @@ export function MorePage() {
 
       <div className="mb-6">
         <p className="text-sm text-text-muted mb-2">Tampilan</p>
-        <div className="flex bg-surface border border-border card-shadow rounded-2xl p-1">
+        <div className="flex bg-surface border-2 border-border card-shadow rounded-2xl p-1">
           {([
             { value: 'dark' as const, label: 'Gelap', icon: Moon },
             { value: 'light' as const, label: 'Terang', icon: Sun },
@@ -47,7 +47,7 @@ export function MorePage() {
       <div className="flex flex-col gap-2 mb-6">
         <Link
           to="/kategori"
-          className="flex items-center gap-3 bg-surface border border-border card-shadow rounded-2xl p-4"
+          className="flex items-center gap-3 bg-surface border-2 border-border card-shadow rounded-2xl p-4"
         >
           <Tag className="w-5 h-5 text-text-muted" />
           <span className="flex-1 text-sm font-medium">Kategori</span>

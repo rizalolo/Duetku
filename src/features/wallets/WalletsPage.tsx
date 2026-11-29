@@ -10,7 +10,7 @@ import { Money } from '../../components/ui/Money'
 import { formatRupiah } from '../../lib/format'
 import type { WalletWithBalance } from '../../types'
 
-const SEGMENT_COLORS = ['#ffffff', 'var(--color-accent)', '#93c5fd', '#c4b5fd', '#86efac', '#fda4af']
+const SEGMENT_COLORS = ['#fffdf5', '#f2b93b', '#e8731a', '#bfe3dc', '#ffd2b0', '#c9a27e']
 const pct = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 })
 
 export function WalletsPage() {
@@ -55,15 +55,15 @@ export function WalletsPage() {
       <h1 className="text-[28px] font-bold mb-1">Akun</h1>
 
       <div className="relative mt-12 mb-5">
-        <Celi mood="smile" size={92} className="absolute -top-[58px] right-3 z-10" />
-        <div className="bg-hero text-white rounded-[28px] p-5 shadow-[0_14px_30px_-14px_var(--color-hero)]">
-          <p className="text-sm text-white/75 mb-1">Total Saldo</p>
+        <Celi mood="smile" size={108} className="absolute -top-[62px] right-3 z-10" />
+        <div className="bg-hero text-white rounded-[24px] p-5 border-2 border-border card-shadow">
+          <p className="text-sm text-white/85 mb-1">Total Saldo</p>
           <div className="mb-4">
             <Money value={totalBalance} size={40} />
           </div>
           {shares.length > 0 && (
             <>
-              <div className="flex h-2.5 rounded-full overflow-hidden gap-0.5 mb-2">
+              <div className="flex h-3 rounded-full overflow-hidden gap-0.5 mb-2 border-2 border-border bg-surface">
                 {shares.map((s, i) => (
                   <div
                     key={s.id}
@@ -105,7 +105,7 @@ export function WalletsPage() {
           {wallets.map((w) => (
             <div
               key={w.id}
-              className="flex items-center gap-3 bg-surface border border-border card-shadow rounded-2xl p-4"
+              className="flex items-center gap-3 bg-surface border-2 border-border card-shadow rounded-2xl p-4"
             >
               <ChipIcon icon={w.icon} size="lg" />
               <div className="flex-1 min-w-0">
@@ -128,7 +128,7 @@ export function WalletsPage() {
       {!loading && wallets.length > 0 && (
         <button
           onClick={openCreate}
-          className="mt-3 w-full flex items-center justify-center gap-2 border-2 border-dashed border-brand/40 text-brand rounded-2xl py-4 font-bold"
+          className="mt-3 w-full flex items-center justify-center gap-2 border-2 border-dashed border-border text-text rounded-2xl py-4 font-bold"
         >
           <Plus className="w-5 h-5" /> Tambah akun
         </button>

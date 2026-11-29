@@ -88,7 +88,7 @@ export function AnalyticsPage() {
   const BULLET_ICON: Record<string, { Icon: typeof Check; chip: string }> = {
     '⚠': { Icon: TriangleAlert, chip: 'bg-warn-soft text-warn-text' },
     '✅': { Icon: Check, chip: 'bg-income-soft text-income' },
-    '💡': { Icon: Lightbulb, chip: 'bg-brand-soft text-brand' },
+    '💡': { Icon: Lightbulb, chip: 'bg-brand-soft text-brand-ink' },
     '📈': { Icon: TrendingUp, chip: 'bg-warn-soft text-warn-text' },
     '📉': { Icon: TrendingDown, chip: 'bg-income-soft text-income' },
   }
@@ -122,7 +122,7 @@ export function AnalyticsPage() {
         </div>
       </div>
 
-      <div className="flex bg-surface border border-border rounded-full p-1 mb-4 card-shadow">
+      <div className="flex bg-surface border-2 border-border rounded-full p-1 mb-4 card-shadow">
         {(['summary', 'compare'] as const).map((t) => (
           <button
             key={t}
@@ -139,7 +139,7 @@ export function AnalyticsPage() {
       ) : tab === 'summary' ? (
         <div className="flex flex-col gap-4">
           {insight && (
-            <div className="bg-surface border border-border card-shadow rounded-3xl p-5">
+            <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
               <div className="flex items-center gap-3 mb-4">
                 <Celi mood={net < 0 ? 'worried' : 'proud'} size={72} className="shrink-0" />
                 <h2 className="font-bold text-[22px] leading-tight">{insight.headline.replace(EMOJI_TAIL, '')}</h2>
@@ -176,7 +176,7 @@ export function AnalyticsPage() {
             </div>
           )}
 
-          <div className="bg-surface border border-border card-shadow rounded-3xl p-5">
+          <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
             <p className="text-sm text-text-muted mb-1">Arus kas bersih</p>
             <div className={`mb-4 ${net >= 0 ? 'text-income' : 'text-expense'}`}>
               <Money value={net} size={34} showPlus />
@@ -205,14 +205,14 @@ export function AnalyticsPage() {
             </div>
           </div>
 
-          <div className="bg-surface border border-border card-shadow rounded-3xl p-5">
+          <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
             <h2 className="font-bold text-lg mb-4">Kebutuhan vs keinginan</h2>
             {split.total === 0 ? (
               <p className="text-sm text-text-muted">Belum ada pengeluaran bulan ini.</p>
             ) : (
               <>
                 <div className="relative mb-1.5">
-                  <div className="flex h-3.5 rounded-full overflow-hidden gap-0.5">
+                  <div className="flex h-4 rounded-full overflow-hidden gap-0.5 border-2 border-border bg-surface">
                     <div className="bg-needs h-full" style={{ width: `${needsPct}%` }} />
                     <div className="bg-wants h-full" style={{ width: `${wantsPct}%` }} />
                     {otherPct > 0 && <div className="bg-text-faint h-full" style={{ width: `${otherPct}%` }} />}
@@ -250,7 +250,7 @@ export function AnalyticsPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="bg-surface border border-border card-shadow rounded-3xl p-5">
+          <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
             <p className="text-sm text-text-muted mb-1">Pengeluaran {monthLabel(month)}</p>
             <div className="mb-3">
               <Money value={expense} size={34} />
@@ -272,7 +272,7 @@ export function AnalyticsPage() {
             )}
           </div>
 
-          <div className="bg-surface border border-border card-shadow rounded-3xl p-5">
+          <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
             <h2 className="font-bold text-lg mb-4">6 bulan terakhir</h2>
             <MonthlyBars data={bars} />
             <div className="flex gap-5 text-xs text-text-muted mt-4">
@@ -281,14 +281,14 @@ export function AnalyticsPage() {
             </div>
           </div>
 
-          <div className="bg-surface border border-border card-shadow rounded-3xl p-5">
+          <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
             <h2 className="font-bold text-lg mb-2">Per kategori</h2>
             {compareRows.length === 0 ? (
               <p className="text-sm text-text-muted">Belum ada pengeluaran di dua bulan ini.</p>
             ) : (
               <div className="flex flex-col">
                 {compareRows.map((r, i) => (
-                  <div key={r.id} className={`flex items-center gap-3 py-3 ${i > 0 ? 'border-t border-border' : ''}`}>
+                  <div key={r.id} className={`flex items-center gap-3 py-3 ${i > 0 ? 'border-t-2 border-dotted border-line' : ''}`}>
                     <ChipIcon icon={r.icon} size="md" />
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-[15px] truncate">{r.name}</p>
@@ -299,7 +299,7 @@ export function AnalyticsPage() {
                     <span
                       className={`text-xs font-bold px-2.5 py-1 rounded-full nowrap-nums shrink-0 ${
                         r.change === null
-                          ? 'bg-brand-soft text-brand'
+                          ? 'bg-brand-soft text-brand-ink'
                           : r.change <= 0
                             ? 'bg-income-soft text-income'
                             : 'bg-expense-soft text-expense'

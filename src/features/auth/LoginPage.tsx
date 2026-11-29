@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Wallet } from 'lucide-react'
+import { Celi } from '../../components/ui/Celi'
 import { useAuth } from './AuthContext'
 
 export function LoginPage() {
@@ -22,9 +22,7 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6 safe-top safe-bottom">
-      <div className="w-14 h-14 rounded-2xl bg-brand-soft flex items-center justify-center mb-6">
-        <Wallet className="w-7 h-7 text-brand" strokeWidth={2} />
-      </div>
+      <Celi size={150} className="mb-4" />
       <h1 className="text-2xl font-semibold mb-2">Keuangan</h1>
       <p className="text-text-muted text-center mb-10 max-w-xs">
         Catatan keuangan pribadi kamu, tersinkron lewat akun Google.
@@ -32,7 +30,7 @@ export function LoginPage() {
       <button
         onClick={handleSignIn}
         disabled={loading}
-        className="w-full max-w-xs flex items-center justify-center gap-3 bg-surface-raised border border-border rounded-xl py-3.5 font-medium hover:bg-surface transition-colors disabled:opacity-60"
+        className="w-full max-w-xs flex items-center justify-center gap-3 bg-surface-raised border-2 border-border rounded-xl py-3.5 font-medium hover:bg-surface transition-colors disabled:opacity-60"
       >
         <GoogleIcon />
         {loading ? 'Menyambungkan...' : 'Masuk dengan Google'}

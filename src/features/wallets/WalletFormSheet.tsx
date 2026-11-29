@@ -51,11 +51,11 @@ export function WalletFormSheet({ open, onClose, onSubmit, initial }: WalletForm
                 type="button"
                 key={opt}
                 onClick={() => setIcon(opt)}
-                className={`w-11 h-11 rounded-xl flex items-center justify-center border ${
+                className={`w-11 h-11 rounded-xl flex items-center justify-center border-2 ${
                   icon === opt ? 'border-brand bg-brand-soft' : 'border-border bg-surface-raised'
                 }`}
               >
-                <IconGlyph icon={opt} className="w-5 h-5 text-brand" />
+                <IconGlyph icon={opt} className="w-5 h-5 text-brand-ink" />
               </button>
             ))}
           </div>
@@ -66,7 +66,7 @@ export function WalletFormSheet({ open, onClose, onSubmit, initial }: WalletForm
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Contoh: Dompet Utama"
-            className="w-full bg-surface-raised border border-border rounded-xl px-4 py-3 outline-none focus:border-brand"
+            className="w-full bg-surface-raised border-2 border-border rounded-xl px-4 py-3 outline-none focus:border-brand"
           />
         </div>
         <div>
@@ -76,7 +76,7 @@ export function WalletFormSheet({ open, onClose, onSubmit, initial }: WalletForm
             onChange={(e) => setBalance(e.target.value)}
             inputMode="numeric"
             placeholder="0"
-            className="w-full bg-surface-raised border border-border rounded-xl px-4 py-3 outline-none focus:border-brand tabular-nums"
+            className="w-full bg-surface-raised border-2 border-border rounded-xl px-4 py-3 outline-none focus:border-brand tabular-nums"
           />
         </div>
         {error && <p className="text-expense text-sm">{error}</p>}

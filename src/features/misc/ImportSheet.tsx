@@ -84,7 +84,7 @@ export function ImportSheet({ onClose }: ImportSheetProps) {
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="border border-dashed border-border rounded-xl py-6 text-sm text-text-muted"
+          className="border-2 border-dashed border-border rounded-xl py-6 text-sm text-text-muted"
         >
           {fileName ?? 'Ketuk untuk pilih file .xlsx'}
         </button>
@@ -100,7 +100,7 @@ export function ImportSheet({ onClose }: ImportSheetProps) {
               )}
             </div>
             {result.errors.length > 0 && (
-              <div className="bg-surface-raised border border-border rounded-xl p-3 max-h-40 overflow-y-auto">
+              <div className="bg-surface-raised border-2 border-border rounded-xl p-3 max-h-40 overflow-y-auto">
                 {result.errors.map((e, i) => (
                   <p key={i} className="text-xs text-text-muted">
                     Baris {e.row}: {e.reason}
