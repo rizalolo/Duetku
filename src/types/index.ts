@@ -14,6 +14,17 @@ export interface Wallet {
   createdAt: number // epoch ms
 }
 
+/** Pemindahan uang antar dompet. Bukan pemasukan/pengeluaran, jadi tidak masuk Arus Kas, Ikhtisar, Anggaran, atau ekspor. */
+export interface Transfer {
+  id: string
+  fromWalletId: string
+  toWalletId: string
+  amount: number
+  note: string
+  date: number // epoch ms, tanggal + jam transfer
+  createdAt: number
+}
+
 export interface Category {
   id: string
   name: string
@@ -61,6 +72,8 @@ export interface WalletWithBalance extends Wallet {
   balance: number
   totalIncome: number
   totalExpense: number
+  transferIn: number
+  transferOut: number
 }
 
 export interface BudgetProgress extends Budget {

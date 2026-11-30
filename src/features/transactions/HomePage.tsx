@@ -172,9 +172,19 @@ export function HomePage() {
         />
       ) : (
         <div className="flex flex-col gap-5 pb-6">
-          {grouped.map(([date, items]) => (
+          {grouped.map(([date, items]) => {
+            const dayIncome = items.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0)
+            const dayExpense = items.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0)
+            const dayNet = dayIncome - dayExpense // arus kas bersih hari itu
+            return (
             <div key={date}>
-              <p className="text-sm font-semibold text-text-muted mb-2">{date}</p>
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <p className="text-sm font-semibold text-text-muted">{date}</p>
+                <p className={`font-num text-sm font-bold shrink-0 ${dayNet > 0 ? 'text-income' : dayNet < 0 ? 'text-expense' : 'text-text-muted'}`}>
+                  {dayNet > 0 ? '+' : ''}
+                  {formatRupiah(dayNet)}
+                </p>
+              </div>
               <div className="flex flex-col bg-surface border-2 border-border card-shadow rounded-[20px] px-3.5">
                 {items.map((t, i) => {
                   const cat = categoryMap.get(t.categoryId)
@@ -200,7 +210,8 @@ export function HomePage() {
                 })}
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

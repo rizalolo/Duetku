@@ -41,6 +41,13 @@ export function formatDateTime(epochMs: number): string {
   })
 }
 
+/** Nilai untuk <input type="datetime-local"> (waktu lokal, format YYYY-MM-DDTHH:mm). */
+export function toLocalInputValue(epochMs: number): string {
+  const d = new Date(epochMs)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 export function monthKey(date: Date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }

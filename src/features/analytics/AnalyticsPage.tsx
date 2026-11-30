@@ -5,6 +5,7 @@ import { useCategories } from '../categories/useCategories'
 import { DonutChart } from '../../components/charts/DonutChart'
 import { MonthlyBars } from '../../components/charts/MonthlyBars'
 import { CategoryBreakdown } from './CategoryBreakdown'
+import { DailySpending } from './DailySpending'
 import { Celi } from '../../components/ui/Celi'
 import { ChipIcon } from '../../components/ui/CategoryIcon'
 import { Money } from '../../components/ui/Money'
@@ -244,6 +245,8 @@ export function AnalyticsPage() {
               </>
             )}
           </div>
+
+          <DailySpending monthTx={monthTx} month={month} categoryMap={categoryMap} />
 
           <CategoryBreakdown title="Pengeluaran teratas" rows={expenseRows} emptyText="Belum ada pengeluaran bulan ini." />
           <CategoryBreakdown title="Sumber pemasukan" rows={incomeRows} emptyText="Belum ada pemasukan bulan ini." tone="income" />

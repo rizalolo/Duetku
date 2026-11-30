@@ -7,6 +7,7 @@ import { useWallets } from '../wallets/useWallets'
 import { useCategories } from '../categories/useCategories'
 import { useVoiceInput } from '../../lib/useVoiceInput'
 import { parseVoiceTransaction } from '../../lib/parseVoiceTransaction'
+import { toLocalInputValue } from '../../lib/format'
 import type { Transaction, TransactionType } from '../../types'
 
 interface TransactionFormSheetProps {
@@ -15,12 +16,6 @@ interface TransactionFormSheetProps {
   onSubmit: (payload: Omit<Transaction, 'id' | 'createdAt'>) => Promise<void>
   onDelete?: () => Promise<void>
   initial?: Transaction
-}
-
-function toLocalInputValue(epochMs: number) {
-  const d = new Date(epochMs)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initial }: TransactionFormSheetProps) {
@@ -122,6 +117,8 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
 
   const fieldBase =
     'w-full bg-surface-raised border-2 border-border rounded-2xl px-3.5 py-3 outline-none focus:border-brand text-sm'
+  // Kolom tanggal butuh ruang lebih supaya jam tidak kepotong ("30/11/2026, 19.19")
+  const fieldDate = fieldBase.replace('px-3.5', 'px-3')
 
   return (
     <Sheet
@@ -200,14 +197,14 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
         </div>
 
         {/* Tanggal & Dompet — satu baris */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[1.35fr_1fr] gap-3">
           <div className="min-w-0">
             <label className="text-sm text-text-muted mb-1.5 block">Tanggal & Jam</label>
             <input
               type="datetime-local"
               value={dateStr}
               onChange={(e) => setDateStr(e.target.value)}
-              className={`${fieldBase} min-w-0`}
+              className={`${fieldDate} min-w-0`}
             />
           </div>
           <div className="min-w-0">
@@ -241,7 +238,7 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
                   type="button"
                   key={c.id}
                   onClick={() => setCategoryId(c.id)}
-                  className={`flex flex-col items-center gap-1.5 px-1 py-2.5 rounded-2xl border-2 text-[11.5px] leading-tight min-h-[84px] ${
+                  className={`flex flex-col items-center gap-1.5 px-1 py-2.5 rounded-2xl border-2 text-[11.5px] leading-tight min-h-[84px] min-w-0 overflow-hidden ${
                     selected
                       ? 'border-brand bg-brand-soft text-brand-ink font-bold'
                       : 'border-border bg-surface-raised text-text font-medium'
@@ -254,7 +251,10 @@ export function TransactionFormSheet({ open, onClose, onSubmit, onDelete, initia
                   >
                     <IconGlyph icon={c.icon} className="w-[18px] h-[18px]" />
                   </span>
-                  <span className="line-clamp-2 text-center break-words">{c.name}</span>
+                  <span className="line-clamp-3 w-full min-w-0 text-center [overflow-wrap:anywhere]" title={c.name}>
+                    {/* zero-width space setelah "/" supaya "Pribadi/Hiburan" bisa turun baris di garis miring */}
+                    {c.name.replace(/\//g, '/\u200b')}
+                  </span>
                 </button>
               )
             })}

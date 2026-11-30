@@ -1,5 +1,6 @@
 import type { Category, Transaction, TransactionType } from '../types'
 import { monthRange } from './period'
+import { daysInMonth } from './format'
 
 export interface CategoryTotal {
   categoryId: string
@@ -68,4 +69,35 @@ export function needsWantsSplit(transactions: Transaction[], categoryMap: Map<st
 export function percentChange(current: number, previous: number): number | null {
   if (previous === 0) return null
   return ((current - previous) / previous) * 100
+}
+
+export interface DailyFlow {
+  day: number // tanggal 1..31
+  income: number
+  expense: number
+  net: number // income - expense (arus kas bersih hari itu)
+  items: Transaction[] // semua transaksi hari itu (pemasukan & pengeluaran), nominal terbesar dulu
+}
+
+/** Arus kas per hari untuk satu bulan. `monthTx` harus sudah difilter ke bulan `key`. Hari tanpa transaksi tetap ada (semua 0). */
+export function dailyFlowSeries(monthTx: Transaction[], key: string): DailyFlow[] {
+  const days: DailyFlow[] = Array.from({ length: daysInMonth(key) }, (_, i) => ({
+    day: i + 1,
+    income: 0,
+    expense: 0,
+    net: 0,
+    items: [],
+  }))
+  for (const t of monthTx) {
+    const row = days[new Date(t.date).getDate() - 1]
+    if (!row) continue
+    if (t.type === 'income') row.income += t.amount
+    else row.expense += t.amount
+    row.items.push(t)
+  }
+  days.forEach((d) => {
+    d.net = d.income - d.expense
+    d.items.sort((a, b) => b.amount - a.amount)
+  })
+  return days
 }

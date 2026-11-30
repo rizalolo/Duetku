@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Plus, Wallet as WalletIcon, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Wallet as WalletIcon, Pencil, Trash2, ArrowLeftRight } from 'lucide-react'
 import { useWallets } from './useWallets'
 import { WalletFormSheet } from './WalletFormSheet'
+import { TransferSheet } from './TransferSheet'
+import { useTransfers } from './useTransfers'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Celi } from '../../components/ui/Celi'
 import { ChipIcon } from '../../components/ui/CategoryIcon'
 import { Money } from '../../components/ui/Money'
-import { formatRupiah } from '../../lib/format'
+import { formatDateTime, formatRupiah } from '../../lib/format'
 import type { WalletWithBalance } from '../../types'
 
 const SEGMENT_COLORS = ['#fffdf5', '#f2b93b', '#e8731a', '#bfe3dc', '#ffd2b0', '#c9a27e']
@@ -15,6 +17,8 @@ const pct = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 
 
 export function WalletsPage() {
   const { wallets, loading, addWallet, updateWallet, deleteWallet } = useWallets()
+  const { transfers, addTransfer, deleteTransfer } = useTransfers()
+  const [transferOpen, setTransferOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<WalletWithBalance | null>(null)
 
@@ -34,6 +38,13 @@ export function WalletsPage() {
     }
   }
 
+  async function handleDeleteTransfer(id: string) {
+    if (confirm('Hapus transfer ini? Saldo kedua dompet kembali seperti sebelum transfer.')) {
+      await deleteTransfer(id)
+    }
+  }
+
+  const walletName = (id: string) => wallets.find((w) => w.id === id)?.name ?? 'Dompet terhapus'
   const totalBalance = wallets.reduce((s, w) => s + w.balance, 0)
 
   // Pembagian saldo per dompet (hanya saldo positif yang masuk hitungan porsi)
@@ -125,6 +136,12 @@ export function WalletsPage() {
         </div>
       )}
 
+      {!loading && wallets.length >= 2 && (
+        <Button variant="secondary" onClick={() => setTransferOpen(true)} className="mt-3 w-full">
+          <ArrowLeftRight className="w-5 h-5" /> Transfer antar dompet
+        </Button>
+      )}
+
       {!loading && wallets.length > 0 && (
         <button
           onClick={openCreate}
@@ -132,6 +149,39 @@ export function WalletsPage() {
         >
           <Plus className="w-5 h-5" /> Tambah akun
         </button>
+      )}
+
+      {!loading && transfers.length > 0 && (
+        <div className="mt-6 pb-6">
+          <h2 className="font-bold text-lg mb-2">Riwayat transfer</h2>
+          <div className="flex flex-col bg-surface border-2 border-border card-shadow rounded-[20px] px-3.5">
+            {transfers.slice(0, 10).map((t, i) => (
+              <div key={t.id} className={`flex items-center gap-3 py-3 ${i > 0 ? 'border-t-2 border-dotted border-line' : ''}`}>
+                <span className="inline-flex items-center justify-center shrink-0 border-2 border-border w-10 h-10 rounded-full bg-brand-soft text-brand-ink">
+                  <ArrowLeftRight className="w-5 h-5" aria-hidden />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-[15px] truncate">
+                    {walletName(t.fromWalletId)} → {walletName(t.toWalletId)}
+                  </p>
+                  <p className="text-xs text-text-muted truncate">
+                    {formatDateTime(t.date)}
+                    {t.note ? ` · ${t.note}` : ''}
+                  </p>
+                </div>
+                <p className="font-num font-bold shrink-0">{formatRupiah(t.amount)}</p>
+                <button onClick={() => handleDeleteTransfer(t.id)} className="text-text-muted p-1.5 shrink-0" aria-label="Hapus transfer">
+                  <Trash2 className="w-[18px] h-[18px]" />
+                </button>
+              </div>
+            ))}
+          </div>
+          {transfers.length > 10 && <p className="text-xs text-text-muted mt-2 text-center">Menampilkan 10 transfer terbaru</p>}
+        </div>
+      )}
+
+      {transferOpen && (
+        <TransferSheet open onClose={() => setTransferOpen(false)} wallets={wallets} onSubmit={addTransfer} />
       )}
 
       {sheetOpen && (
