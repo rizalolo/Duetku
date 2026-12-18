@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { House, Wallet, ChartPie, ChartNoAxesColumn, Plus } from 'lucide-react'
 import { useTransactions } from '../../features/transactions/useTransactions'
 import { useWallets } from '../../features/wallets/useWallets'
+import { useSeedCategories } from '../../features/categories/useSeedCategories'
 import { TransactionFormSheet } from '../../features/transactions/TransactionFormSheet'
 
 const leftItems = [
@@ -38,6 +39,7 @@ function Tab({ to, label, icon: Icon, end }: (typeof leftItems)[number]) {
 }
 
 export function AppShell() {
+  useSeedCategories()
   const { addTransaction } = useTransactions()
   const { wallets } = useWallets()
   const [addOpen, setAddOpen] = useState(false)

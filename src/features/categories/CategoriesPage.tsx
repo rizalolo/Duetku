@@ -2,6 +2,11 @@ import { useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { useCategories } from './useCategories'
 import { CategoryFormSheet } from './CategoryFormSheet'
+import { findDuplicateGroups } from './duplicates'
+import { mergeDuplicateCategories } from './mergeDuplicates'
+import { useAuth } from '../auth/AuthContext'
+import { useTransactions } from '../transactions/useTransactions'
+import { Button } from '../../components/ui/Button'
 import { ChipIcon } from '../../components/ui/CategoryIcon'
 import type { Category } from '../../types'
 
@@ -52,6 +57,11 @@ export function CategoriesPage() {
   const { categories, deleteCategory, addCategory, updateCategory } = useCategories()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
+  const { user } = useAuth()
+  const { transactions } = useTransactions()
+  const [merging, setMerging] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const duplicates = findDuplicateGroups(categories)
 
   const needs = categories.filter((c) => c.type === 'expense' && c.group === 'needs')
   const wants = categories.filter((c) => c.type === 'expense' && c.group === 'wants')
@@ -68,8 +78,29 @@ export function CategoriesPage() {
   }
 
   async function handleDelete(id: string) {
-    if (confirm('Hapus kategori ini? Transaksi lama yang memakainya tidak akan terhapus.')) {
-      await deleteCategory(id)
+    const name = categories.find((c) => c.id === id)?.name ?? 'ini'
+    const used = transactions.filter((t) => t.categoryId === id).length
+    const message =
+      used > 0
+        ? `Kategori "${name}" dipakai ${used} transaksi. Kalau dihapus, transaksi itu jadi "Tanpa kategori". Tetap hapus?`
+        : `Hapus kategori "${name}"?`
+    if (confirm(message)) await deleteCategory(id)
+  }
+
+  async function handleMerge() {
+    if (!user) return
+    const list = duplicates.map((d) => `• ${d.keeper.name} (${d.extras.length + 1}x)`).join('\n')
+    if (!confirm(`Gabungkan kategori dobel ini?\n${list}\n\nTransaksi dan anggaran dipindah ke yang paling lama.`)) return
+    setMerging(true)
+    setNotice(null)
+    try {
+      const { removed, moved } = await mergeDuplicateCategories(user.uid)
+      setNotice(`${removed} duplikat dihapus, ${moved} transaksi dipindahkan.`)
+    } catch (err) {
+      console.error(err)
+      setNotice('Gagal menggabungkan. Pastikan online, lalu coba lagi.')
+    } finally {
+      setMerging(false)
     }
   }
 
@@ -84,6 +115,17 @@ export function CategoriesPage() {
           <Plus className="w-5 h-5" />
         </button>
       </div>
+
+      {duplicates.length > 0 && (
+        <div className="bg-surface border-2 border-border card-shadow rounded-2xl p-4 mb-6">
+          <p className="font-bold mb-1">Ada kategori dobel</p>
+          <p className="text-sm text-text-muted mb-3">{duplicates.map((d) => d.keeper.name).join(', ')}</p>
+          <Button onClick={handleMerge} disabled={merging} className="w-full">
+            {merging ? 'Menggabungkan...' : 'Gabungkan duplikat'}
+          </Button>
+        </div>
+      )}
+      {notice && <p className="text-sm text-text-muted mb-4">{notice}</p>}
 
       <Section title="Kebutuhan" items={needs} onEdit={openEdit} onDelete={handleDelete} />
       <Section title="Keinginan" items={wants} onEdit={openEdit} onDelete={handleDelete} />

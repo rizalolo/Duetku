@@ -1,3 +1,6 @@
+import { doc, setDoc } from 'firebase/firestore'
+import { db } from '../../lib/firebase'
+import { useAuth } from '../auth/AuthContext'
 import { useUserCollection, useFirestoreActions } from '../../lib/firestore'
 import { useCategories } from '../categories/useCategories'
 import type { Debt, DebtKind, TransactionType } from '../../types'
@@ -15,14 +18,20 @@ export function useDebts() {
   const { data, loading, error } = useUserCollection<Debt>('debts')
   const { add, update, remove } = useFirestoreActions('debts')
   const { add: addTransaction } = useFirestoreActions('transactions')
-  const { categories, addCategory } = useCategories()
+  const { categories } = useCategories()
+  const { user } = useAuth()
 
   async function ensureCategoryId(kind: DebtKind): Promise<string> {
     const spec = CATEGORY_BY_KIND[kind]
-    const existing = categories.find((c) => c.name === spec.name && c.type === spec.type)
+    // ID tetap supaya tidak bisa dobel, dan tetap dikenali walau namanya diubah user
+    const fixedId = `sys-${kind}`
+    const existing =
+      categories.find((c) => c.id === fixedId) ??
+      categories.find((c) => c.name === spec.name && c.type === spec.type)
     if (existing) return existing.id
-    const ref = await addCategory({ name: spec.name, type: spec.type, group: null, icon: spec.icon, color: spec.color })
-    return ref.id
+    if (!user) throw new Error('Belum login')
+    await setDoc(doc(db, 'users', user.uid, 'categories', fixedId), { ...spec, group: null, createdAt: Date.now() })
+    return fixedId
   }
 
   return {
