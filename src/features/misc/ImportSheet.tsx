@@ -4,16 +4,16 @@ import { Button } from '../../components/ui/Button'
 import { useCategories } from '../categories/useCategories'
 import { useWallets } from '../wallets/useWallets'
 import { useTransactions } from '../transactions/useTransactions'
-import { parseImportRows, type ImportResult } from '../../lib/importExcel'
+import { readTransactionSheet, parseImportRows, type ImportResult } from '../../lib/importExcel'
 
 interface ImportSheetProps {
   onClose: () => void
 }
 
 export function ImportSheet({ onClose }: ImportSheetProps) {
-  const { categories } = useCategories()
-  const { wallets } = useWallets()
-  const { addTransaction } = useTransactions()
+  const { categories, loading: l1, error: e1 } = useCategories()
+  const { wallets, loading: l2, error: e2 } = useWallets()
+  const { addTransaction, transactions, loading: l3, error: e3 } = useTransactions()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [fileName, setFileName] = useState<string | null>(null)
@@ -30,45 +30,45 @@ export function ImportSheet({ onClose }: ImportSheetProps) {
     setResult(null)
     setDone(null)
     try {
-      const XLSX = await import('xlsx')
-      const buf = await file.arrayBuffer()
-      const wb = XLSX.read(buf, { cellDates: true })
-      const sheetName = wb.SheetNames.find((n) => n.toLowerCase() === 'transaksi') ?? wb.SheetNames[0]
-      const sheet = wb.Sheets[sheetName]
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' })
-      setResult(parseImportRows(rows, categories, wallets))
+      const rows = await readTransactionSheet(await file.arrayBuffer())
+      setResult(parseImportRows(rows, categories, wallets, transactions))
     } catch (err) {
       console.error(err)
-      setError('Gagal membaca file. Pastikan ini file .xlsx yang valid.')
+      setError('Gagal membaca file. Periksa file dan pastikan ada sheet Transaksi.')
     } finally {
       setParsing(false)
     }
   }
 
   async function handleImport() {
-    if (!result || result.valid.length === 0) return
+    if (importing || !result || result.valid.length === 0) return
     setImporting(true)
     setError(null)
+    let saved = 0
     try {
       for (const tx of result.valid) {
         await addTransaction(tx)
+        saved++
       }
       setDone(result.valid.length)
     } catch (err) {
       console.error(err)
-      setError('Sebagian data gagal disimpan. Coba impor ulang untuk sisanya.')
+      setResult({ ...result, valid: result.valid.slice(saved) })
+      setError(`${saved} transaksi tersimpan pada percobaan ini. Periksa koneksi, lalu lanjutkan impor sisanya.`)
     } finally {
       setImporting(false)
     }
   }
 
   return (
-    <Sheet open onClose={onClose} title="Impor dari Excel">
+    <Sheet open onClose={() => { if (!importing) onClose() }} title="Impor dari Excel">
       <div className="flex flex-col gap-4">
         <p className="text-sm text-text-muted">
           File .xlsx dengan kolom Tanggal, Jam, Tipe, Kategori, Dompet, Jumlah, Deskripsi — format
           yang sama seperti hasil "Ekspor ke Excel". Nama kategori & dompet harus sama persis
-          dengan yang ada di aplikasi.
+          dengan yang ada di aplikasi. Hanya sheet Transaksi yang dibaca. Pembayaran dan
+          pencairan pinjaman otomatis dilewati. Transaksi dengan tipe, nominal, menit,
+          kategori, dompet dan deskripsi yang sama dengan data tersimpan juga dilewati.
         </p>
 
         <input
@@ -79,16 +79,19 @@ export function ImportSheet({ onClose }: ImportSheetProps) {
           onChange={(e) => {
             const f = e.target.files?.[0]
             if (f) handleFile(f)
+            e.target.value = ''
           }}
         />
         <button
           type="button"
+          disabled={importing || parsing || l1 || l2 || l3 || !!(e1 || e2 || e3)}
           onClick={() => fileInputRef.current?.click()}
           className="border-2 border-dashed border-border rounded-xl py-6 text-sm text-text-muted"
         >
           {fileName ?? 'Ketuk untuk pilih file .xlsx'}
         </button>
 
+        {(e1 || e2 || e3) && <p className="text-expense text-sm">Data belum bisa dimuat.</p>}
         {parsing && <p className="text-sm text-text-muted">Membaca file...</p>}
 
         {result && done === null && (

@@ -1,3 +1,4 @@
+import { errorMessage, categoryGroup, groups, groupLabel, systemCategories } from '../../lib/finance'
 import { useState, type FormEvent } from 'react'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button } from '../../components/ui/Button'
@@ -24,12 +25,14 @@ interface CategoryFormSheetProps {
   onClose: () => void
   onSubmit: (payload: Omit<Category, 'id' | 'createdAt'>) => Promise<void>
   initial?: Category
+  typeLocked?: boolean
 }
 
-export function CategoryFormSheet({ open, onClose, onSubmit, initial }: CategoryFormSheetProps) {
+export function CategoryFormSheet({ open, onClose, onSubmit, initial, typeLocked }: CategoryFormSheetProps) {
   const [name, setName] = useState(initial?.name ?? '')
   const [type, setType] = useState<TransactionType>(initial?.type ?? 'expense')
-  const [group, setGroup] = useState<CategoryGroup>(initial?.group ?? 'needs')
+  const [group, setGroup] = useState<CategoryGroup>(initial ? categoryGroup(initial) : 'needs')
+  const fixed = !!initial && Object.hasOwn(systemCategories, initial.id)
   const [icon, setIcon] = useState(initial?.icon ?? ICON_GROUPS[0].icons[0])
   const [color, setColor] = useState(initial?.color ?? COLOR_OPTIONS[0])
   const [saving, setSaving] = useState(false)
@@ -47,14 +50,14 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
       await onSubmit({
         name: name.trim(),
         type,
-        group: type === 'income' ? null : group,
+        group,
         icon,
         color,
       })
       onClose()
     } catch (err) {
       console.error(err)
-      setError('Gagal menyimpan. Coba lagi.')
+      setError(errorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -68,7 +71,8 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
             <button
               type="button"
               key={t}
-              onClick={() => setType(t)}
+              disabled={typeLocked || fixed}
+              onClick={() => { if (type !== t) setGroup(t === 'income' ? null : 'needs'); setType(t) }}
               className={`flex-1 py-2 rounded-lg text-sm font-medium ${
                 type === t ? 'bg-brand text-white' : 'text-text-muted'
               }`}
@@ -88,25 +92,20 @@ export function CategoryFormSheet({ open, onClose, onSubmit, initial }: Category
           />
         </div>
 
-        {type === 'expense' && (
-          <div>
-            <label className="text-sm text-text-muted mb-2 block">Kelompok</label>
-            <div className="flex bg-surface-raised border-2 border-border rounded-xl p-1">
-              {(['needs', 'wants'] as const).map((g) => (
-                <button
-                  type="button"
-                  key={g}
-                  onClick={() => setGroup(g)}
-                  className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                    group === g ? 'bg-surface text-text border-2 border-border' : 'text-text-muted'
-                  }`}
-                >
-                  {g === 'needs' ? 'Kebutuhan' : 'Keinginan'}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        <label className="block text-sm text-text-muted">
+          Kelompok
+          <select aria-label="Kelompok" value={group ?? ''} disabled={fixed}
+            onChange={e => setGroup((e.target.value || null) as CategoryGroup)}
+            className="block mt-2 w-full bg-surface-raised text-text border-2 border-border rounded-xl px-3 py-3">
+            {type === 'income' ? <option value="">Pemasukan biasa</option>
+              : !group && <option value="">Tanpa kelompok</option>}
+            {groups.filter(g => type === 'expense' || g === 'debt' || g === 'receivable').map(g =>
+              <option key={g} value={g}>{groupLabel[g]}</option>)}
+          </select>
+          {fixed ? <span className="block mt-2">Kelompok otomatis mengikuti jenis pinjaman.</span>
+            : (group === 'debt' || group === 'receivable' || group === 'savings') &&
+              <span className="block mt-2">Saldo berubah. Nilainya dipisahkan dari pemasukan dan pengeluaran di Ikhtisar.</span>}
+        </label>
 
         <div>
           <label className="text-sm text-text-muted mb-2 flex items-center justify-between">

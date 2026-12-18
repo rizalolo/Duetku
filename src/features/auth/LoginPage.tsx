@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Celi } from '../../components/ui/Celi'
-import { useAuth } from './AuthContext'
+import { useAuth } from './useAuth'
 
 export function LoginPage() {
   const { signInWithGoogle } = useAuth()

@@ -15,7 +15,7 @@ const statusText = { ok: 'text-text-muted', warning: 'text-warn-text', over: 'te
 
 export function BudgetsPage() {
   const month = monthKey()
-  const { budgets, daysLeft, loading, addBudget, updateBudget, deleteBudget } = useBudgets(month)
+  const { budgets, daysLeft, loading, error, addBudget, updateBudget, deleteBudget } = useBudgets(month)
   const { categories } = useCategories()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<BudgetProgress | null>(null)
@@ -33,9 +33,12 @@ export function BudgetsPage() {
     setSheetOpen(true)
   }
   async function handleDelete(id: string) {
-    if (confirm('Hapus anggaran ini? Transaksi tidak ikut terhapus.')) await deleteBudget(id)
+    if (confirm('Hapus anggaran ini? Transaksi tidak ikut terhapus.')) {
+      try { await deleteBudget(id) } catch { alert('Gagal menghapus anggaran.') }
+    }
   }
 
+  if (error) return <p className="text-expense">{error}</p>
   return (
     <div>
       {/* Kartu bulan berjalan */}

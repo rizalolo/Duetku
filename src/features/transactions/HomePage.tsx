@@ -4,13 +4,13 @@ import { Receipt, ChevronLeft, ChevronRight, ArrowDownLeft, ArrowUpRight } from 
 import { useTransactions } from './useTransactions'
 import { useWallets } from '../wallets/useWallets'
 import { useCategories } from '../categories/useCategories'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { TransactionFormSheet } from './TransactionFormSheet'
 import { BudgetAlerts } from '../budgets/BudgetAlerts'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Celi, CeliAvatar } from '../../components/ui/Celi'
 import { ChipIcon } from '../../components/ui/CategoryIcon'
-import { Money } from '../../components/ui/Money'
+import { FitRupiah, Money } from '../../components/ui/Money'
 import { formatRupiah, formatDate, monthKey } from '../../lib/format'
 import { monthLabel, shiftMonth, weekLabel, weekRange, monthRange as monthRangeOf } from '../../lib/period'
 import type { Transaction } from '../../types'
@@ -18,9 +18,9 @@ import type { Transaction } from '../../types'
 type Period = 'week' | 'month'
 
 export function HomePage() {
-  const { transactions, loading, updateTransaction, deleteTransaction } = useTransactions()
-  const { wallets } = useWallets()
-  const { categories } = useCategories()
+  const { transactions, loading, error, changeEntry } = useTransactions()
+  const { wallets, loading: loadingWallets, error: walletError } = useWallets()
+  const { categories, loading: loadingCategories, error: categoryError } = useCategories()
   const { user } = useAuth()
   const [period, setPeriod] = useState<Period>('month')
   const [offset, setOffset] = useState(0)
@@ -35,10 +35,7 @@ export function HomePage() {
 
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
 
-  const [rangeStart, rangeEnd] = useMemo(
-    () => (period === 'week' ? weekRange(offset) : monthRangeOf(shiftMonth(monthKey(), offset))),
-    [period, offset]
-  )
+  const [rangeStart, rangeEnd] = period === 'week' ? weekRange(offset) : monthRangeOf(shiftMonth(monthKey(), offset))
   const periodLabel = period === 'week' ? weekLabel(offset) : monthLabel(shiftMonth(monthKey(), offset))
 
   const periodTx = useMemo(
@@ -64,10 +61,12 @@ export function HomePage() {
     return Array.from(map.entries())
   }, [periodTx])
 
+  const problem = error || walletError || categoryError
+  if (problem) return <p className="text-expense p-5">{problem}</p>
   return (
     <div className="px-5 pt-5">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 mb-4">
+      <div className="flex items-center justify-between gap-3 mb-4 max-[380px]:flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
           <Link to="/lainnya" aria-label="Lainnya (pengaturan)">
             <CeliAvatar size={46} />
@@ -77,12 +76,12 @@ export function HomePage() {
             <h1 className="text-[26px] font-bold leading-tight">Beranda</h1>
           </div>
         </div>
-        <div className="flex bg-surface border-2 border-border rounded-full p-1 text-sm shrink-0">
+        <div className="flex bg-surface border-2 border-border rounded-full p-1 text-sm shrink-0 max-[380px]:w-full">
           {(['week', 'month'] as const).map((p) => (
             <button
               key={p}
               onClick={() => switchPeriod(p)}
-              className={`px-4 py-1.5 rounded-full font-semibold ${period === p ? 'bg-brand text-white' : 'text-text-muted'}`}
+              className={`px-4 py-1.5 rounded-full font-semibold max-[380px]:flex-1 ${period === p ? 'bg-brand text-white' : 'text-text-muted'}`}
             >
               {p === 'week' ? 'Minggu' : 'Bulan'}
             </button>
@@ -111,8 +110,8 @@ export function HomePage() {
       </div>
 
       {/* Kartu utama (maskot menyembul di kanan atas) */}
-      <div className="relative mt-12 mb-5">
-        <Celi mood={net < 0 ? 'worried' : 'smile'} size={112} className="absolute -top-[58px] right-3 z-10" />
+      <div className="relative mt-16 mb-5">
+        <Celi mood={net < 0 ? 'worried' : 'smile'} size={112} className="absolute -top-[58px] right-3 z-10 pointer-events-none max-[360px]:scale-90" />
         <div className="bg-hero text-white rounded-[24px] p-5 border-2 border-border card-shadow">
           <p className="text-sm text-white/85 mb-1">Arus Kas Bersih</p>
           <div className="mb-4">
@@ -122,17 +121,17 @@ export function HomePage() {
           <div className="h-3 rounded-full bg-accent border-2 border-border overflow-hidden mb-2">
             <div className="h-full bg-[#fffdf5]" style={{ width: `${barFill}%` }} />
           </div>
-          <div className="flex items-center justify-between text-xs mb-4 gap-2">
+          <div className="flex items-center justify-between text-xs mb-4 gap-2 flex-wrap">
             <span className="text-white font-semibold">
               {totalIncome > 0
-                ? `Keluar ${Math.round(spentPct)}% dari pemasukan`
+                ? `Keluar ${Math.round(spentPct)}% dari uang masuk`
                 : totalExpense > 0
-                  ? 'Belum ada pemasukan'
+                  ? 'Belum ada uang masuk'
                   : 'Belum ada transaksi'}
             </span>
             {totalIncome > 0 && (
               <span className="text-accent font-bold shrink-0">
-                {spentPct <= 100 ? `Sisa ${Math.round(100 - spentPct)}%` : 'Melebihi pemasukan'}
+                {spentPct <= 100 ? `Sisa ${Math.round(100 - spentPct)}%` : 'Melebihi uang masuk'}
               </span>
             )}
           </div>
@@ -154,11 +153,11 @@ export function HomePage() {
         </div>
       </div>
 
-      <BudgetAlerts />
+      {offset === 0 && <BudgetAlerts />}
 
-      {loading ? (
+      {loading || loadingWallets || loadingCategories ? (
         <p className="text-text-muted text-sm text-center py-10">Memuat...</p>
-      ) : wallets.length === 0 ? (
+      ) : wallets.length === 0 && !grouped.length ? (
         <EmptyState
           icon={Receipt}
           title="Buat dompet dulu"
@@ -196,11 +195,11 @@ export function HomePage() {
                     >
                       <ChipIcon icon={cat?.icon ?? '❔'} size="lg" tone={t.type === 'income' ? 'income' : cat?.group ?? 'neutral'} />
                       <div className="flex-1 min-w-0">
-                        <p className="font-bold truncate">{cat?.name ?? 'Tanpa kategori'}</p>
+                        <p className="font-bold line-clamp-2 [overflow-wrap:anywhere]">{cat?.name ?? 'Tanpa kategori'}</p>
                         {t.description && <p className="text-sm text-text-muted truncate">{t.description}</p>}
                       </div>
                       <p
-                        className={`font-num font-bold shrink-0 ${t.type === 'income' ? 'text-income' : 'text-expense'}`}
+                        className={`font-num font-bold shrink-0 max-[360px]:text-sm ${t.type === 'income' ? 'text-income' : 'text-expense'}`}
                       >
                         {t.type === 'income' ? '+' : '-'}
                         {formatRupiah(t.amount)}
@@ -220,29 +219,10 @@ export function HomePage() {
           open
           onClose={() => setEditingTx(null)}
           initial={editingTx}
-          onSubmit={async (payload) => {
-            await updateTransaction(editingTx.id, payload)
-          }}
-          onDelete={() => deleteTransaction(editingTx.id)}
+          onSubmit={(payload, linkId) => changeEntry(editingTx, payload, linkId)}
+          onDelete={(linkId) => changeEntry(editingTx, null, linkId)}
         />
       )}
     </div>
-  )
-}
-
-/**
- * Nominal rupiah yang otomatis mengecil mengikuti lebar kotaknya, jadi selalu muat satu baris
- * dan tidak pernah terpotong ("…"). Ukuran maksimal 18px; makin panjang angkanya makin kecil.
- * Kotak pembungkusnya harus punya class `@container`.
- */
-function FitRupiah({ value }: { value: number }) {
-  const text = formatRupiah(value)
-  return (
-    <p
-      className="font-num font-bold leading-tight whitespace-nowrap"
-      style={{ fontSize: `clamp(10px, ${(100 / (text.length * 0.62)).toFixed(2)}cqw, 18px)` }}
-    >
-      {text}
-    </p>
   )
 }

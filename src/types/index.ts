@@ -1,7 +1,7 @@
 // Semua dokumen disimpan di bawah path: users/{uid}/{collection}/{id}
 
 export type TransactionType = 'income' | 'expense'
-export type CategoryGroup = 'needs' | 'wants' | null // null = kategori pemasukan, tidak butuh grouping
+export type CategoryGroup = 'needs' | 'wants' | 'social' | 'savings' | DebtKind | null
 export type TransactionSource = 'manual' | 'voice' | 'ocr' | 'import' | 'debt'
 export type DebtStatus = 'active' | 'paid'
 export type DebtKind = 'debt' | 'receivable' // debt = hutang (kita berhutang), receivable = piutang (orang berhutang ke kita)
@@ -11,10 +11,11 @@ export interface Wallet {
   name: string
   icon: string // emoji atau nama ikon lucide-react
   initialBalance: number
+  revision?: number
   createdAt: number // epoch ms
 }
 
-/** Pemindahan uang antar dompet. Bukan pemasukan/pengeluaran, jadi tidak masuk Arus Kas, Ikhtisar, Anggaran, atau ekspor. */
+/** Pemindahan uang antar dompet. Bukan pemasukan/pengeluaran, jadi tidak masuk Arus Kas, Ikhtisar atau Anggaran. */
 export interface Transfer {
   id: string
   fromWalletId: string
@@ -22,6 +23,16 @@ export interface Transfer {
   amount: number
   note: string
   date: number // epoch ms, tanggal + jam transfer
+  createdAt: number
+}
+
+export interface BalanceAdjustment {
+  id: string
+  walletId: string
+  walletName: string
+  before: number
+  after: number
+  difference: number
   createdAt: number
 }
 
@@ -45,6 +56,11 @@ export interface Transaction {
   date: number // epoch ms, tanggal + jam transaksi (bukan createdAt)
   createdAt: number
   source: TransactionSource
+  groupAtEntry?: CategoryGroup // cadangan jika kategori dihapus
+  debtId?: string
+  debtKind?: DebtKind
+  debtEvent?: 'opening' | 'payment'
+  asExpense?: boolean // pembayaran belanja yang belum pernah dicatat
 }
 
 export interface Budget {
@@ -64,6 +80,10 @@ export interface Debt {
   dueDate: number // epoch ms
   status: DebtStatus
   notes: string
+  openingId?: string
+  cashMoved?: boolean // tidak ada pada data versi lama
+  legacyRemaining?: number // progres lama yang belum dipasangkan ke transaksi
+  legacyAsExpense?: boolean
   createdAt: number
 }
 

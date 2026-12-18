@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Celi } from '../../components/ui/Celi'
 import { ChipIcon } from '../../components/ui/CategoryIcon'
-import { Money } from '../../components/ui/Money'
+import { FitRupiah, Money } from '../../components/ui/Money'
 import { formatDateTime, formatRupiah } from '../../lib/format'
 import type { WalletWithBalance } from '../../types'
 
@@ -16,8 +16,9 @@ const SEGMENT_COLORS = ['#fffdf5', '#f2b93b', '#e8731a', '#bfe3dc', '#ffd2b0', '
 const pct = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 })
 
 export function WalletsPage() {
-  const { wallets, loading, addWallet, updateWallet, deleteWallet } = useWallets()
+  const { wallets, loading, error, addWallet, updateWallet, deleteWallet } = useWallets()
   const { transfers, addTransfer, deleteTransfer } = useTransfers()
+  const [allTransfers, setAllTransfers] = useState(false)
   const [transferOpen, setTransferOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<WalletWithBalance | null>(null)
@@ -34,13 +35,13 @@ export function WalletsPage() {
 
   async function handleDelete(id: string) {
     if (confirm('Hapus dompet ini? Transaksi yang terkait tidak akan ikut terhapus.')) {
-      await deleteWallet(id)
+      try { await deleteWallet(id) } catch { alert('Dompet gagal dihapus.') }
     }
   }
 
   async function handleDeleteTransfer(id: string) {
     if (confirm('Hapus transfer ini? Saldo kedua dompet kembali seperti sebelum transfer.')) {
-      await deleteTransfer(id)
+      try { await deleteTransfer(id) } catch { alert('Transfer gagal dihapus.') }
     }
   }
 
@@ -57,6 +58,7 @@ export function WalletsPage() {
       .sort((a, b) => b.pct - a.pct)
   }, [wallets])
 
+  if (error) return <p className="text-expense p-5">{error}</p>
   const first = shares[0]
   const restPct = shares.slice(1).reduce((s, x) => s + x.pct, 0)
   const second = shares.length === 2 ? shares[1] : null
@@ -121,9 +123,7 @@ export function WalletsPage() {
               <ChipIcon icon={w.icon} size="lg" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-text-muted truncate">{w.name}</p>
-                <p className="font-num font-bold text-xl truncate" title={formatRupiah(w.balance)}>
-                  {formatRupiah(w.balance)}
-                </p>
+                <div className="@container"><FitRupiah value={w.balance} max={20} /></div>
               </div>
               <button onClick={() => openEdit(w)} className="text-text-muted p-2" aria-label={`Edit ${w.name}`}>
                 <Pencil className="w-[18px] h-[18px]" />
@@ -155,7 +155,7 @@ export function WalletsPage() {
         <div className="mt-6 pb-6">
           <h2 className="font-bold text-lg mb-2">Riwayat transfer</h2>
           <div className="flex flex-col bg-surface border-2 border-border card-shadow rounded-[20px] px-3.5">
-            {transfers.slice(0, 10).map((t, i) => (
+            {transfers.slice(0, allTransfers ? undefined : 10).map((t, i) => (
               <div key={t.id} className={`flex items-center gap-3 py-3 ${i > 0 ? 'border-t-2 border-dotted border-line' : ''}`}>
                 <span className="inline-flex items-center justify-center shrink-0 border-2 border-border w-10 h-10 rounded-full bg-brand-soft text-brand-ink">
                   <ArrowLeftRight className="w-5 h-5" aria-hidden />
@@ -176,7 +176,9 @@ export function WalletsPage() {
               </div>
             ))}
           </div>
-          {transfers.length > 10 && <p className="text-xs text-text-muted mt-2 text-center">Menampilkan 10 transfer terbaru</p>}
+          {transfers.length > 10 && <button className="text-sm text-brand-ink mt-3 w-full font-semibold" onClick={() => setAllTransfers(!allTransfers)}>
+            {allTransfers ? 'Tampilkan 10 terbaru' : 'Semua transfer (' + transfers.length + ')'}
+          </button>}
         </div>
       )}
 
@@ -191,7 +193,7 @@ export function WalletsPage() {
           initial={editing ?? undefined}
           onSubmit={async (payload) => {
             if (editing) {
-              await updateWallet(editing.id, payload)
+              await updateWallet(editing, payload)
             } else {
               await addWallet(payload)
             }

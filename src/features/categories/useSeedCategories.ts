@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { collection, doc, getDocsFromServer, limit, query, writeBatch } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { DEFAULT_CATEGORIES } from './defaultCategories'
 
 /**

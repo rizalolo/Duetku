@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Tag, LogOut, ChevronRight, Moon, Sun } from 'lucide-react'
-import { useAuth } from '../auth/AuthContext'
-import { useTheme } from '../settings/ThemeContext'
+import { useAuth } from '../auth/useAuth'
+import { useTheme } from '../settings/useTheme'
 import { ExportButton } from './ExportButton'
 import { ImportButton } from './ImportButton'
 

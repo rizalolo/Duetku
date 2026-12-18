@@ -1,5 +1,7 @@
+import { Fragment } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AuthProvider, useAuth } from './features/auth/AuthContext'
+import { useAuth } from './features/auth/useAuth'
+import { AuthProvider } from './features/auth/AuthContext'
 import { ThemeProvider } from './features/settings/ThemeContext'
 import { LoginPage } from './features/auth/LoginPage'
 import { AppShell } from './components/layout/AppShell'
@@ -20,7 +22,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
     )
   }
   if (!user) return <Navigate to="/login" replace />
-  return <>{children}</>
+  return <Fragment key={user.uid}>{children}</Fragment>
 }
 
 function Router() {
@@ -48,6 +50,7 @@ function Router() {
           <Route path="/kategori" element={<CategoriesPage />} />
           <Route path="/hutang" element={<AnggaranHutangPage defaultTab="hutang" />} />
         </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

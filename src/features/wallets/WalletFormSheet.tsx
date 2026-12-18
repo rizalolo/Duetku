@@ -1,3 +1,4 @@
+import { parseRupiah, errorMessage } from '../../lib/finance'
 import { useState, type FormEvent } from 'react'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button } from '../../components/ui/Button'
@@ -33,9 +34,8 @@ export function WalletFormSheet({ open, onClose, onSubmit, initial }: WalletForm
       return
     }
     // Saat edit, minus diizinkan karena saldo saat ini bisa negatif
-    const isNegative = currentBalance !== null && balance.trim().startsWith('-')
-    const digits = Number(balance.replace(/\D/g, '')) || 0
-    const parsedBalance = isNegative ? -digits : digits
+    const parsedBalance = !initial && !balance.trim() ? 0 : parseRupiah(balance, currentBalance !== null)
+    if (!Number.isSafeInteger(parsedBalance)) return setError('Isi saldo dalam rupiah bulat. Ketik 0 untuk mengosongkan saldo.')
     // Saldo saat ini = saldo awal + (pemasukan - pengeluaran + transfer).
     // Jadi saldo awal baru = saldo awal lama + selisih target dengan saldo saat ini.
     // Transaksi tidak disentuh sama sekali.
@@ -48,7 +48,7 @@ export function WalletFormSheet({ open, onClose, onSubmit, initial }: WalletForm
       onClose()
     } catch (err) {
       console.error(err)
-      setError('Gagal menyimpan. Coba lagi.')
+      setError(errorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -96,7 +96,7 @@ export function WalletFormSheet({ open, onClose, onSubmit, initial }: WalletForm
           />
           {currentBalance !== null && (
             <p className="text-xs text-text-muted mt-1.5">
-              Mengubah angka ini hanya menyesuaikan saldo. Riwayat transaksi tidak berubah.
+              Selisih tercatat di Excel sebagai penyesuaian saldo. Riwayat transaksi tetap sama.
             </p>
           )}
         </div>

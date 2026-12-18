@@ -41,12 +41,12 @@ function Tab({ to, label, icon: Icon, end }: (typeof leftItems)[number]) {
 export function AppShell() {
   useSeedCategories()
   const { addTransaction } = useTransactions()
-  const { wallets } = useWallets()
+  const { wallets, loading, error } = useWallets()
   const [addOpen, setAddOpen] = useState(false)
 
   return (
     <div className="min-h-screen flex flex-col">
-      <main className="flex-1 pb-32 safe-top">
+      <main className="flex-1 pb-32 safe-top mx-auto w-full max-w-2xl">
         <Outlet />
       </main>
 
@@ -58,7 +58,7 @@ export function AppShell() {
           <div className="flex justify-center">
             <button
               onClick={() => setAddOpen(true)}
-              disabled={wallets.length === 0}
+              disabled={loading || !!error || wallets.length === 0}
               aria-label="Tambah transaksi"
               className="-mt-9 w-16 h-16 rounded-full bg-accent text-on-accent border-2 border-border shadow-[0_3px_0_var(--color-ol)] flex items-center justify-center active:translate-y-[2px] active:shadow-none disabled:opacity-40"
             >

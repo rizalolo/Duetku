@@ -11,7 +11,7 @@ import {
   type QueryConstraint,
 } from 'firebase/firestore'
 import { db } from './firebase'
-import { useAuth } from '../features/auth/AuthContext'
+import { useAuth } from '../features/auth/useAuth'
 
 function userCollection(uid: string, name: string) {
   return collection(db, 'users', uid, name)
@@ -41,7 +41,7 @@ export function useUserCollection<T>(
     const unsubscribe = onSnapshot(
       q,
       (snap) => {
-        setData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as T) })))
+        setData(snap.docs.map((d) => ({ ...(d.data() as T), id: d.id })))
         setLoading(false)
         setError(null)
       },

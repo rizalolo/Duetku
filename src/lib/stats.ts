@@ -1,6 +1,7 @@
+import { transactionGroup, reportGroup } from './finance.ts'
 import type { Category, Transaction, TransactionType } from '../types'
-import { monthRange } from './period'
-import { daysInMonth } from './format'
+import { monthRange } from './period.ts'
+import { daysInMonth } from './format.ts'
 
 export interface CategoryTotal {
   categoryId: string
@@ -50,19 +51,17 @@ export function totalsByCategory(
     .sort((a, b) => b.total - a.total)
 }
 
-/** Pengeluaran dipecah kebutuhan / keinginan / belum dikelompokkan (kategori terhapus). */
-export function needsWantsSplit(transactions: Transaction[], categoryMap: Map<string, Category>) {
-  let needs = 0
-  let wants = 0
-  let other = 0
+export function expenseSplit(transactions: Transaction[], categoryMap: Map<string, Category>) {
+  const split = { needs: 0, wants: 0, social: 0, installments: 0, other: 0, total: 0 }
   for (const t of transactions) {
-    if (t.type !== 'expense') continue
-    const group = categoryMap.get(t.categoryId)?.group
-    if (group === 'needs') needs += t.amount
-    else if (group === 'wants') wants += t.amount
-    else other += t.amount
+    if (reportGroup(t, categoryMap) !== 'expense') continue
+    const group = transactionGroup(t, categoryMap)
+    if (t.asExpense) split.installments += t.amount
+    else if (group === 'needs' || group === 'wants' || group === 'social') split[group] += t.amount
+    else split.other += t.amount
+    split.total += t.amount
   }
-  return { needs, wants, other, total: needs + wants + other }
+  return split
 }
 
 /** Persentase perubahan; null kalau pembanding 0 (tidak bisa dihitung). */

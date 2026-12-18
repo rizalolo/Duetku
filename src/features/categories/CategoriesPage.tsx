@@ -1,10 +1,12 @@
+import { FinanceError, categoryGroup, groupLabel, groups } from '../../lib/finance'
+import { duplicateKey } from './duplicates'
 import { useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { useCategories } from './useCategories'
 import { CategoryFormSheet } from './CategoryFormSheet'
 import { findDuplicateGroups } from './duplicates'
 import { mergeDuplicateCategories } from './mergeDuplicates'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { useTransactions } from '../transactions/useTransactions'
 import { Button } from '../../components/ui/Button'
 import { ChipIcon } from '../../components/ui/CategoryIcon'
@@ -34,6 +36,8 @@ function Section({
           >
             <ChipIcon icon={c.icon} size="md" />
             <p className="flex-1 text-sm font-medium truncate">{c.name}</p>
+            {['debt', 'receivable'].includes(categoryGroup(c) ?? '') &&
+              <span className="text-xs text-text-muted">{c.type === 'income' ? 'Masuk' : 'Keluar'}</span>}
             <span className="text-text-muted p-1.5">
               <Pencil className="w-4 h-4" />
             </span>
@@ -54,18 +58,15 @@ function Section({
 }
 
 export function CategoriesPage() {
-  const { categories, deleteCategory, addCategory, updateCategory } = useCategories()
+  const { categories, deleteCategory, addCategory, updateCategory, loading, error } = useCategories()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
   const { user } = useAuth()
-  const { transactions } = useTransactions()
+  const { transactions, loading: txLoading, error: txError } = useTransactions()
   const [merging, setMerging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const duplicates = findDuplicateGroups(categories)
-
-  const needs = categories.filter((c) => c.type === 'expense' && c.group === 'needs')
-  const wants = categories.filter((c) => c.type === 'expense' && c.group === 'wants')
-  const income = categories.filter((c) => c.type === 'income')
+  if (loading || txLoading || error || txError) return <p className="p-5">{error || txError || 'Memuat...'}</p>
 
   function openCreate() {
     setEditing(null)
@@ -84,7 +85,9 @@ export function CategoriesPage() {
       used > 0
         ? `Kategori "${name}" dipakai ${used} transaksi. Kalau dihapus, transaksi itu jadi "Tanpa kategori". Tetap hapus?`
         : `Hapus kategori "${name}"?`
-    if (confirm(message)) await deleteCategory(id)
+    if (confirm(message)) {
+      try { await deleteCategory(id) } catch { setNotice('Gagal menghapus kategori.') }
+    }
   }
 
   async function handleMerge() {
@@ -109,6 +112,7 @@ export function CategoriesPage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-[28px] font-bold">Kategori</h1>
         <button
+          aria-label="Tambah kategori"
           onClick={openCreate}
           className="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center"
         >
@@ -127,16 +131,24 @@ export function CategoriesPage() {
       )}
       {notice && <p className="text-sm text-text-muted mb-4">{notice}</p>}
 
-      <Section title="Kebutuhan" items={needs} onEdit={openEdit} onDelete={handleDelete} />
-      <Section title="Keinginan" items={wants} onEdit={openEdit} onDelete={handleDelete} />
-      <Section title="Pemasukan" items={income} onEdit={openEdit} onDelete={handleDelete} />
+      {groups.map(g => (
+        <Section key={g} title={groupLabel[g]} items={categories.filter(c => categoryGroup(c) === g)}
+          onEdit={openEdit} onDelete={handleDelete} />
+      ))}
+      <Section title="Pemasukan" items={categories.filter(c => c.type === 'income' && !categoryGroup(c))} onEdit={openEdit} onDelete={handleDelete} />
+      <Section title="Tanpa kelompok" items={categories.filter(c => c.type === 'expense' && !categoryGroup(c))} onEdit={openEdit} onDelete={handleDelete} />
 
       {sheetOpen && (
         <CategoryFormSheet
           open
           onClose={() => setSheetOpen(false)}
           initial={editing ?? undefined}
+          typeLocked={!!editing && transactions.some(t => t.categoryId === editing.id)}
           onSubmit={async (payload) => {
+            if ((!editing || duplicateKey(editing) !== duplicateKey(payload)) &&
+              categories.some(c => c.id !== editing?.id && duplicateKey(c) === duplicateKey(payload))) {
+              throw new FinanceError('Nama kategori sudah ada untuk tipe ini.')
+            }
             if (editing) await updateCategory(editing.id, payload)
             else await addCategory(payload)
           }}

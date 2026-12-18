@@ -1,3 +1,5 @@
+import { formatRupiah } from '../../lib/format'
+
 interface MoneyProps {
   value: number
   /** Ukuran font digit dalam px (otomatis mengecil untuk angka sangat panjang) */
@@ -19,5 +21,18 @@ export function Money({ value, size = 36, showPlus = false, className = '' }: Mo
       <span className="font-semibold mr-1.5 opacity-75" style={{ fontSize: '0.5em' }}>Rp</span>
       <span>{digits}</span>
     </span>
+  )
+}
+
+// Ukuran mengikuti lebar induk dengan kelas @container.
+export function FitRupiah({ value, max = 18 }: { value: number; max?: number }) {
+  const text = formatRupiah(value)
+  return (
+    <p
+      className="font-num font-bold leading-tight whitespace-nowrap"
+      style={{ fontSize: `clamp(10px, ${(100 / (text.length * 0.62)).toFixed(2)}cqw, ${max}px)` }}
+    >
+      {text}
+    </p>
   )
 }

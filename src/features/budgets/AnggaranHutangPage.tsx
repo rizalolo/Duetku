@@ -19,7 +19,7 @@ export function AnggaranHutangPage({ defaultTab = 'anggaran' }: { defaultTab?: T
               tab === t ? 'bg-brand text-white' : 'text-text-muted'
             }`}
           >
-            {t === 'anggaran' ? 'Anggaran' : 'Hutang'}
+            {t === 'anggaran' ? 'Anggaran' : 'Utang & Piutang'}
           </button>
         ))}
       </div>

@@ -19,9 +19,9 @@ export function CategoryBreakdown({
   const trackClass = tone === 'income' ? 'bg-income-soft' : 'bg-brand-soft'
   return (
     <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between gap-2 mb-3">
         <h2 className="font-bold text-lg">{title}</h2>
-        <span className="text-xs text-text-muted">{rows.length} kategori</span>
+        <span className="text-xs text-text-muted shrink-0">{rows.length} kategori</span>
       </div>
       {rows.length === 0 ? (
         <p className="text-sm text-text-muted">{emptyText}</p>

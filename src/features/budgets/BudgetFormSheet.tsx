@@ -1,3 +1,4 @@
+import { parseRupiah, categoryGroup } from '../../lib/finance'
 import { useState, type FormEvent } from 'react'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button } from '../../components/ui/Button'
@@ -14,7 +15,7 @@ interface BudgetFormSheetProps {
 
 export function BudgetFormSheet({ open, onClose, onSubmit, initial }: BudgetFormSheetProps) {
   const { categories } = useCategories()
-  const expenseCategories = categories.filter((c) => c.type === 'expense')
+  const expenseCategories = categories.filter((c) => c.type === 'expense' && !['savings', 'receivable'].includes(categoryGroup(c) ?? ''))
 
   const [name, setName] = useState(initial?.name ?? '')
   const [limit, setLimit] = useState(initial ? String(initial.limitAmount) : '')
@@ -28,14 +29,15 @@ export function BudgetFormSheet({ open, onClose, onSubmit, initial }: BudgetForm
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const parsedLimit = Number(limit.replace(/\D/g, ''))
+    const parsedLimit = parseRupiah(limit)
     if (!name.trim()) return setError('Nama anggaran wajib diisi')
     if (!parsedLimit || parsedLimit <= 0) return setError('Limit harus lebih dari 0')
-    if (selected.length === 0) return setError('Pilih minimal satu kategori')
+    const chosen = selected.filter(id => expenseCategories.some(c => c.id === id))
+    if (chosen.length === 0) return setError('Pilih minimal satu kategori')
     setSaving(true)
     setError(null)
     try {
-      await onSubmit({ name: name.trim(), limitAmount: parsedLimit, categoryIds: selected })
+      await onSubmit({ name: name.trim(), limitAmount: parsedLimit, categoryIds: chosen })
       onClose()
     } catch (err) {
       console.error(err)
@@ -66,7 +68,7 @@ export function BudgetFormSheet({ open, onClose, onSubmit, initial }: BudgetForm
               onChange={(e) => setLimit(e.target.value)}
               inputMode="numeric"
               placeholder="0"
-              className="flex-1 bg-transparent outline-none tabular-nums"
+              className="flex-1 min-w-0 bg-transparent outline-none tabular-nums"
             />
           </div>
         </div>
@@ -83,7 +85,7 @@ export function BudgetFormSheet({ open, onClose, onSubmit, initial }: BudgetForm
                 }`}
               >
                 <IconGlyph icon={c.icon} className="w-4 h-4" />
-                {c.name}
+                {c.name}{categoryGroup(c) === 'debt' && ' (cicilan belanja)'}
               </button>
             ))}
           </div>

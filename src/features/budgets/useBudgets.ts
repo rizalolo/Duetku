@@ -1,3 +1,5 @@
+import { useCategories } from '../categories/useCategories'
+import { reportGroup } from '../../lib/finance'
 import { useMemo } from 'react'
 import { useUserCollection, useFirestoreActions } from '../../lib/firestore'
 import { useTransactions } from '../transactions/useTransactions'
@@ -18,11 +20,13 @@ export function budgetStatus(percentage: number): BudgetStatus {
 /** Anggaran bersifat berulang tiap bulan; progres dihitung untuk bulan yang diminta. */
 export function useBudgets(month: string = monthKey()) {
   const { data, loading: loadingBudgets, error } = useUserCollection<Budget>('budgets')
-  const { transactions, loading: loadingTx } = useTransactions()
+  const { categories, loading: loadingCat, error: catError } = useCategories()
+  const { transactions, loading: loadingTx, error: txError } = useTransactions()
   const { add, update, remove } = useFirestoreActions('budgets')
 
   const budgets: BudgetProgress[] = useMemo(() => {
-    const monthTx = filterByMonth(transactions, month).filter((t) => t.type === 'expense')
+    const map = new Map(categories.map(c => [c.id, c]))
+    const monthTx = filterByMonth(transactions, month).filter((t) => reportGroup(t, map) === 'expense')
     const days = daysInMonth(month)
     return data.map((b) => {
       const ids = new Set(b.categoryIds)
@@ -35,15 +39,15 @@ export function useBudgets(month: string = monthKey()) {
         dailyPace: b.limitAmount / days,
       }
     })
-  }, [data, transactions, month])
+  }, [data, transactions, categories, month])
 
   const daysLeft = daysInMonth(month) - dayOfMonth(month)
 
   return {
     budgets,
     daysLeft,
-    loading: loadingBudgets || loadingTx,
-    error,
+    loading: loadingBudgets || loadingTx || loadingCat,
+    error: error || catError || txError,
     addBudget: (p: Omit<Budget, 'id' | 'createdAt'>) => add({ ...p, createdAt: Date.now() }),
     updateBudget: (id: string, p: Partial<Omit<Budget, 'id'>>) => update(id, p),
     deleteBudget: (id: string) => remove(id),

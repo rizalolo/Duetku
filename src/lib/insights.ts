@@ -1,10 +1,13 @@
-import { formatRupiah } from './format'
+import type { summarize } from './finance.ts'
+import type { expenseSplit } from './stats.ts'
+import { formatRupiah } from './format.ts'
 import type { CategoryTotal } from './stats'
 
 export interface MonthlyInsightInput {
   income: number
   expense: number
-  split: { needs: number; wants: number; other: number; total: number }
+  split: ReturnType<typeof expenseSplit>
+  separate: ReturnType<typeof summarize>['separate']
   topExpense: CategoryTotal[]
   expenseChangePct: number | null // vs bulan lalu, null kalau tidak ada data pembanding
 }
@@ -19,7 +22,8 @@ const WANTS_IDEAL_MAX = 30 // % dari total pengeluaran — aturan umum needs/wan
 
 export function generateMonthlyInsight(input: MonthlyInsightInput): MonthlyInsight | null {
   const { income, expense, split, topExpense, expenseChangePct } = input
-  if (income === 0 && expense === 0) return null
+  const { savings, borrowed, repaid, lent, received } = input.separate
+  if (!income && !expense && !savings && !borrowed && !repaid && !lent && !received) return null
 
   const net = income - expense
   const savingsRate = income > 0 ? (net / income) * 100 : null
@@ -27,13 +31,13 @@ export function generateMonthlyInsight(input: MonthlyInsightInput): MonthlyInsig
 
   let headline: string
   if (income === 0) {
-    headline = 'Belum Ada Pemasukan Bulan Ini'
+    headline = expense ? 'Belum ada pemasukan bulan ini' : 'Pergerakan saldo bulan ini'
   } else if (net < 0) {
     headline = 'Waspada, Pengeluaran Melebihi Pemasukan ⚠️'
   } else if (savingsRate !== null && savingsRate >= 20) {
-    headline = 'Mantap, Keuanganmu Sehat! 🎉'
+    headline = 'Ada selisih positif bulan ini'
   } else {
-    headline = 'Positif, Tapi Masih Bisa Dihemat 💪'
+    headline = net === 0 ? 'Pemasukan dan pengeluaran seimbang' : 'Pengeluaran di bawah pemasukan'
   }
 
   const paragraphParts: string[] = []
@@ -52,7 +56,13 @@ export function generateMonthlyInsight(input: MonthlyInsightInput): MonthlyInsig
 
   const bullets: string[] = []
 
-  if (split.total > 0) {
+  if (savings) bullets.push(`💡 Kamu menyisihkan ${formatRupiah(savings)} untuk tabungan dan investasi.`)
+  if (borrowed || repaid) bullets.push(`💡 Utang yang diterima ${formatRupiah(borrowed)} dan dibayar ${formatRupiah(repaid)}.`)
+  if (lent || received) bullets.push(`💡 Kamu meminjamkan ${formatRupiah(lent)} dan menerima kembali ${formatRupiah(received)}.`)
+  if (split.social) bullets.push(`💡 Pengeluaran sosial dan keluarga mencapai ${formatRupiah(split.social)}.`)
+  if (split.installments) bullets.push(`💡 Pengeluaran sudah mencakup cicilan belanja ${formatRupiah(split.installments)}.`)
+
+  if (split.wants > 0) {
     if (wantsPct > WANTS_IDEAL_MAX) {
       bullets.push(
         `⚠️ Porsi "Keinginan" mencapai ${wantsPct.toFixed(0)}% dari pengeluaran, melebihi idealnya sekitar ${WANTS_IDEAL_MAX}%. Coba evaluasi lagi pengeluaran non-esensial.`

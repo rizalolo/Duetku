@@ -1,5 +1,7 @@
-import type { Budget, Category, Debt, Transaction, Wallet } from '../types'
-import { filterByMonth, needsWantsSplit, sumByType } from './stats'
+import type { BalanceAdjustment, Budget, Category, Debt, Transaction, Transfer, Wallet } from '../types'
+import { expenseSplit } from './stats.ts'
+import { groupLabel, reportGroup, summarize, transactionGroup } from './finance.ts'
+import { toLocalInputValue } from './format.ts'
 
 interface ExportData {
   transactions: Transaction[]
@@ -7,98 +9,200 @@ interface ExportData {
   wallets: Wallet[]
   budgets: Budget[]
   debts: Debt[]
+  transfers: Transfer[]
+  adjustments: BalanceAdjustment[]
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const dateStr = (ms: number) => {
-  const d = new Date(ms)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-const timeStr = (ms: number) => {
-  const d = new Date(ms)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-const groupLabel = { needs: 'Kebutuhan', wants: 'Keinginan' } as const
+const dateStr = (ms: number) => toLocalInputValue(ms).slice(0, 10)
+const timeStr = (ms: number) => toLocalInputValue(ms).slice(11)
+const labels = { ...groupLabel, income: 'Pemasukan', expense: 'Pengeluaran' }
 
-/**
- * Ekspor ke .xlsx dengan format "tabel rata": satu baris header, tanpa merge cell,
- * angka disimpan sebagai number, tanggal ISO (YYYY-MM-DD) — supaya mudah dibaca AI / pandas.
- */
-export async function exportToExcel(data: ExportData) {
+export async function buildWorkbook(data: ExportData) {
   const XLSX = await import('xlsx')
-  const catMap = new Map(data.categories.map((c) => [c.id, c]))
-  const walletMap = new Map(data.wallets.map((w) => [w.id, w]))
-
-  const sorted = [...data.transactions].sort((a, b) => a.date - b.date)
-
-  const txRows = sorted.map((t) => {
-    const cat = catMap.get(t.categoryId)
+  const cats = new Map(data.categories.map((c) => [c.id, c]))
+  const wallets = new Map(data.wallets.map((w) => [w.id, w.name]))
+  const wallet = (id: string) => wallets.get(id) ?? 'Dompet terhapus'
+  const months = new Map<string, Transaction[]>()
+  const rows = [...data.transactions]
+    .sort((a, b) => a.date - b.date)
+    .map((t) => {
+      const date = dateStr(t.date)
+      const month = date.slice(0, 7)
+      if (!months.has(month)) months.set(month, [])
+      months.get(month)!.push(t)
+      const group = transactionGroup(t, cats)
+      return {
+        Tanggal: date,
+        Jam: timeStr(t.date),
+        Bulan: month,
+        Hari: new Date(t.date).toLocaleDateString('id-ID', { weekday: 'long' }),
+        Tipe: t.type === 'income' ? 'Pemasukan' : 'Pengeluaran',
+        Kategori: cats.get(t.categoryId)?.name ?? 'Tanpa kategori',
+        Kelompok: group ? groupLabel[group] : '-',
+        Dompet: wallet(t.walletId),
+        Jumlah: t.amount,
+        Deskripsi: t.description,
+        Sumber: t.source,
+        Ikhtisar: labels[reportGroup(t, cats)],
+      }
+    })
+  const monthlyRows = [...months].map(([month, tx]) => {
+    const { regular, income, expense, separate } = summarize(tx, cats)
+    const split = expenseSplit(regular, cats)
     return {
-      Tanggal: dateStr(t.date),
-      Jam: timeStr(t.date),
-      Bulan: dateStr(t.date).slice(0, 7),
-      Hari: new Date(t.date).toLocaleDateString('id-ID', { weekday: 'long' }),
-      Tipe: t.type === 'income' ? 'Pemasukan' : 'Pengeluaran',
-      Kategori: cat?.name ?? 'Tanpa kategori',
-      Kelompok: cat?.group ? groupLabel[cat.group] : '-',
-      Dompet: walletMap.get(t.walletId)?.name ?? 'Dompet terhapus',
-      Jumlah: t.amount,
-      Deskripsi: t.description,
-      Sumber: t.source,
-    }
-  })
-
-  const months = Array.from(new Set(sorted.map((t) => dateStr(t.date).slice(0, 7)))).sort()
-  const monthlyRows = months.map((m) => {
-    const tx = filterByMonth(data.transactions, m)
-    const split = needsWantsSplit(tx, catMap)
-    const income = sumByType(tx, 'income')
-    const expense = sumByType(tx, 'expense')
-    return {
-      Bulan: m,
+      Bulan: month,
       Pemasukan: income,
       Pengeluaran: expense,
       Selisih: income - expense,
-      'Pengeluaran Kebutuhan': split.needs,
-      'Pengeluaran Keinginan': split.wants,
+      Kebutuhan: split.needs,
+      Keinginan: split.wants,
+      'Sosial & Keluarga': split.social,
+      'Cicilan belanja': split.installments,
+      'Tanpa kelompok': split.other,
+      'Tabungan & Investasi': separate.savings,
+      'Utang diterima': separate.borrowed,
+      'Utang dibayar': separate.repaid,
+      'Piutang diberikan': separate.lent,
+      'Piutang kembali': separate.received,
       'Jumlah Transaksi': tx.length,
     }
   })
-
-  const budgetRows = data.budgets.map((b) => ({
+  const transferRows = [...data.transfers]
+    .sort((a, b) => a.date - b.date)
+    .map((t) => ({
+      Tanggal: dateStr(t.date),
+      Jam: timeStr(t.date),
+      Dari: wallet(t.fromWalletId),
+      Ke: wallet(t.toWalletId),
+      Jumlah: t.amount,
+      Catatan: t.note,
+    }))
+  const adjustments = [...data.adjustments]
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map((a) => ({
+      Tanggal: dateStr(a.createdAt),
+      Jam: timeStr(a.createdAt),
+      Dompet: a.walletName,
+      'Saldo sebelum': a.before,
+      'Saldo sesudah': a.after,
+      Selisih: a.difference,
+    }))
+  const budgets = data.budgets.map((b) => ({
     Nama: b.name,
     'Limit per Bulan': b.limitAmount,
-    Kategori: b.categoryIds.map((id) => catMap.get(id)?.name).filter(Boolean).join(', '),
+    Kategori: b.categoryIds.map((id) => cats.get(id)?.name ?? 'Tanpa kategori').join(', '),
   }))
-
-  const debtRows = data.debts.map((d) => ({
+  const debts = data.debts.map((d) => ({
     Nama: d.name,
-    Jenis: (d.kind ?? 'debt') === 'debt' ? 'Hutang' : 'Piutang',
-    'Total Hutang': d.totalAmount,
+    Jenis: d.kind === 'receivable' ? 'Piutang' : 'Utang',
+    Total: d.totalAmount,
     'Sudah Dibayar': d.paidAmount,
     Sisa: d.totalAmount - d.paidAmount,
     Tenggat: dateStr(d.dueDate),
     Status: d.paidAmount >= d.totalAmount ? 'Lunas' : 'Aktif',
+    'Uang saat dicatat':
+      d.cashMoved == null
+        ? 'Data lama'
+        : !d.cashMoved
+          ? 'Tidak berpindah'
+          : d.kind === 'debt'
+            ? 'Masuk'
+            : 'Keluar',
     Catatan: d.notes,
   }))
-
   const info = [
-    { Sheet: 'Transaksi', Keterangan: 'Satu baris = satu transaksi, urut dari terlama. Kolom Jumlah selalu positif; arah uang ditentukan kolom Tipe.' },
-    { Sheet: 'Ringkasan Bulanan', Keterangan: 'Agregat per bulan (Bulan format YYYY-MM). Selisih = Pemasukan - Pengeluaran.' },
-    { Sheet: 'Anggaran', Keterangan: 'Limit anggaran bulanan (berulang tiap bulan) dan kategori yang termasuk.' },
-    { Sheet: 'Hutang', Keterangan: 'Daftar hutang, sisa, dan tenggat bayar.' },
-    { Sheet: 'Umum', Keterangan: 'Mata uang: Rupiah (IDR), tanpa pemisah ribuan. Kelompok: Kebutuhan / Keinginan (hanya untuk pengeluaran). Tanggal: YYYY-MM-DD, Jam: HH:mm waktu lokal.' },
-    { Sheet: 'Diekspor', Keterangan: new Date().toISOString() },
+    {
+      Sheet: 'Transaksi',
+      Keterangan: 'Tipe menunjukkan arah uang di dompet. Kolom Ikhtisar menentukan perhitungan laporan.',
+    },
+    {
+      Sheet: 'Ringkasan Bulanan',
+      Keterangan: 'Selisih = pemasukan − pengeluaran. Cicilan belanja sudah termasuk dalam pengeluaran.',
+    },
+    { Sheet: 'Transfer', Keterangan: 'Perpindahan antardompet. Jumlah saldo seluruh dompet tetap.' },
+    {
+      Sheet: 'Penyesuaian Saldo',
+      Keterangan: 'Koreksi dari Edit Dompet sejak pembaruan. Tidak masuk pemasukan atau pengeluaran.',
+    },
+    { Sheet: 'Anggaran', Keterangan: 'Batas pengeluaran bulanan untuk kategori yang dipilih.' },
+    { Sheet: 'Hutang', Keterangan: 'Posisi terakhir utang dan piutang saat ekspor.' },
+    {
+      Sheet: 'Impor',
+      Keterangan: 'Hanya sheet Transaksi yang dibaca. Transaksi otomatis pinjaman dilewati untuk menjaga progres.',
+    },
+    {
+      Sheet: 'Diekspor',
+      Keterangan: dateStr(Date.now()) + ' ' + timeStr(Date.now()) + ' waktu lokal. Seluruh nilai dalam rupiah.',
+    },
   ]
-
   const wb = XLSX.utils.book_new()
-  const add = (rows: object[], name: string, fallback: object) =>
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [fallback]), name)
-  add(txRows, 'Transaksi', { Tanggal: '' })
-  add(monthlyRows, 'Ringkasan Bulanan', { Bulan: '' })
-  add(budgetRows, 'Anggaran', { Nama: '' })
-  add(debtRows, 'Hutang', { Nama: '' })
-  add(info, 'Info', { Sheet: '' })
+  // Pertahankan header walau kosong. Nilai rupiah tetap berupa angka saat dibuka di Excel.
+  function add(name: string, records: object[], headers: string[]) {
+    const keys = records.length ? Object.keys(records[0]) : headers
+    const ws = XLSX.utils.json_to_sheet(records, { header: keys })
+    ws['!cols'] = keys.map((key, i) => {
+      let width = Math.max(13, key.length + 4)
+      for (let r = 1; r <= records.length; r++) {
+        const cell = ws[XLSX.utils.encode_cell({ r, c: i })]
+        if (!cell) continue
+        if (cell.t === 'n' && key !== 'Jumlah Transaksi') cell.z = '#,##0;[Red](#,##0);0'
+        width = Math.max(width, cell.t === 'n' ? 19 : String(cell.v).length + 3)
+      }
+      return { wch: Math.min(key === 'Keterangan' ? 112 : 46, width) }
+    })
+    if (records.length && name !== 'Info') ws['!autofilter'] = { ref: ws['!ref']! }
+    XLSX.utils.book_append_sheet(wb, ws, name)
+  }
+  add('Transaksi', rows, [
+    'Tanggal',
+    'Jam',
+    'Bulan',
+    'Hari',
+    'Tipe',
+    'Kategori',
+    'Kelompok',
+    'Dompet',
+    'Jumlah',
+    'Deskripsi',
+    'Sumber',
+    'Ikhtisar',
+  ])
+  add('Ringkasan Bulanan', monthlyRows, [
+    'Bulan',
+    'Pemasukan',
+    'Pengeluaran',
+    'Selisih',
+    'Kebutuhan',
+    'Keinginan',
+    'Sosial & Keluarga',
+    'Cicilan belanja',
+    'Tanpa kelompok',
+    'Tabungan & Investasi',
+    'Utang diterima',
+    'Utang dibayar',
+    'Piutang diberikan',
+    'Piutang kembali',
+    'Jumlah Transaksi',
+  ])
+  add('Transfer', transferRows, ['Tanggal', 'Jam', 'Dari', 'Ke', 'Jumlah', 'Catatan'])
+  add('Penyesuaian Saldo', adjustments, ['Tanggal', 'Jam', 'Dompet', 'Saldo sebelum', 'Saldo sesudah', 'Selisih'])
+  add('Anggaran', budgets, ['Nama', 'Limit per Bulan', 'Kategori'])
+  add('Hutang', debts, [
+    'Nama',
+    'Jenis',
+    'Total',
+    'Sudah Dibayar',
+    'Sisa',
+    'Tenggat',
+    'Status',
+    'Uang saat dicatat',
+    'Catatan',
+  ])
+  add('Info', info, [])
+  return wb
+}
 
-  XLSX.writeFile(wb, `keuangan-${dateStr(Date.now())}.xlsx`)
+export async function exportToExcel(data: ExportData) {
+  const XLSX = await import('xlsx')
+  XLSX.writeFile(await buildWorkbook(data), `keuangan-${dateStr(Date.now())}.xlsx`, { compression: true })
 }

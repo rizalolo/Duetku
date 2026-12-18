@@ -14,6 +14,8 @@ export const DEFAULT_CATEGORIES: SeedCategory[] = [
   { name: 'Belanja Pribadi', type: 'expense', group: 'wants', icon: '🛍️', color: '#c084fc' },
   { name: 'Jajan & Nongkrong', type: 'expense', group: 'wants', icon: '☕', color: '#fb7185' },
   { name: 'Hiburan', type: 'expense', group: 'wants', icon: '🎮', color: '#f472b6' },
+  { name: 'Tabungan', type: 'expense', group: 'savings', icon: '🏦', color: '#38bdf8' },
+  { name: 'Derma & Keluarga', type: 'expense', group: 'social', icon: '🙏', color: '#f97316' },
   // Pemasukan
   { name: 'Gaji', type: 'income', group: null, icon: '💼', color: '#34d399' },
   { name: 'Bonus', type: 'income', group: null, icon: '🎁', color: '#4ade80' },

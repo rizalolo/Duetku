@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { errorMessage, installment, parseRupiah } from '../../lib/finance'
+import { useState, type FormEvent } from 'react'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button } from '../../components/ui/Button'
 import { useWallets } from '../wallets/useWallets'
@@ -8,7 +9,7 @@ import type { Debt } from '../../types'
 interface PaymentSheetProps {
   debt: Debt
   onClose: () => void
-  onSubmit: (amount: number, walletId: string) => Promise<void>
+  onSubmit: (amount: number, walletId: string) => Promise<unknown>
 }
 
 export function PaymentSheet({ debt, onClose, onSubmit }: PaymentSheetProps) {
@@ -17,20 +18,17 @@ export function PaymentSheet({ debt, onClose, onSubmit }: PaymentSheetProps) {
   const remaining = debt.totalAmount - debt.paidAmount
   const { wallets } = useWallets()
   const [amount, setAmount] = useState('')
-  const [walletId, setWalletId] = useState('')
+  const [selected, setWalletId] = useState('')
+  const walletId = selected || wallets[0]?.id || ''
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!walletId && wallets.length > 0) setWalletId(wallets[0].id)
-  }, [wallets, walletId])
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const parsed = Number(amount.replace(/\D/g, ''))
+    const parsed = parseRupiah(amount)
     if (!parsed || parsed <= 0) return setError('Jumlah harus lebih dari 0')
-    if (parsed > remaining) return setError(`Melebihi sisa ${isDebt ? 'hutang' : 'piutang'} (${formatRupiah(remaining)})`)
-    if (!walletId) return setError('Pilih dompet terlebih dulu')
+    if (parsed > remaining) return setError(`Melebihi sisa ${isDebt ? 'utang' : 'piutang'} (${formatRupiah(remaining)})`)
+    if (!wallets.some(w => w.id === walletId)) return setError('Pilih dompet terlebih dulu')
     setSaving(true)
     setError(null)
     try {
@@ -38,7 +36,7 @@ export function PaymentSheet({ debt, onClose, onSubmit }: PaymentSheetProps) {
       onClose()
     } catch (err) {
       console.error(err)
-      setError('Gagal menyimpan. Coba lagi.')
+      setError(errorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -48,8 +46,11 @@ export function PaymentSheet({ debt, onClose, onSubmit }: PaymentSheetProps) {
     <Sheet open onClose={onClose} title={`${isDebt ? 'Bayar' : 'Terima'}: ${debt.name}`}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p className="text-sm text-text-muted">
-          Sisa {isDebt ? 'hutang' : 'piutang'} {formatRupiah(remaining)}
+          Sisa {isDebt ? 'utang' : 'piutang'} {formatRupiah(remaining)}
         </p>
+        <p className="text-sm bg-brand-tint rounded-xl p-3">{installment(debt)
+          ? 'Pembayaran ini masuk pengeluaran.'
+          : 'Saldo berubah dan pembayaran dicatat terpisah di Ikhtisar.'}</p>
         <div>
           <label className="text-sm text-text-muted mb-2 block">Jumlah</label>
           <div className="flex items-center bg-surface-raised border-2 border-border rounded-xl px-4 py-3 focus-within:border-brand">
@@ -60,7 +61,7 @@ export function PaymentSheet({ debt, onClose, onSubmit }: PaymentSheetProps) {
               inputMode="numeric"
               placeholder="0"
               autoFocus
-              className="flex-1 bg-transparent outline-none tabular-nums"
+              className="flex-1 min-w-0 bg-transparent outline-none tabular-nums"
             />
           </div>
           <button type="button" onClick={() => setAmount(String(remaining))} className="text-sm text-brand-ink mt-2">

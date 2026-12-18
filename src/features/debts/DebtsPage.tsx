@@ -1,14 +1,16 @@
+import { FitRupiah } from '../../components/ui/Money'
+import { daysUntil, errorMessage, installment } from '../../lib/finance'
 import { useState } from 'react'
 import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownLeft } from 'lucide-react'
 import { isPaid, useDebts } from './useDebts'
 import { DebtFormSheet } from './DebtFormSheet'
 import { PaymentSheet } from './PaymentSheet'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { formatDate, formatRupiah, formatRupiahCompact } from '../../lib/format'
+import { formatDate, formatRupiah } from '../../lib/format'
 import type { Debt, DebtKind } from '../../types'
 
 function dueInfo(d: Debt): { text: string; tone: 'muted' | 'warn' | 'over' } {
-  const days = Math.ceil((d.dueDate - Date.now()) / 86400000)
+  const days = daysUntil(d.dueDate)
   if (days < 0) return { text: `Terlambat ${-days} hari`, tone: 'over' }
   if (days === 0) return { text: 'Jatuh tempo hari ini', tone: 'warn' }
   if (days <= 7) return { text: `${days} hari lagi`, tone: 'warn' }
@@ -18,7 +20,7 @@ function dueInfo(d: Debt): { text: string; tone: 'muted' | 'warn' | 'over' } {
 const toneClass = { muted: 'text-text-muted', warn: 'text-warn-text', over: 'text-expense' }
 
 export function DebtsPage() {
-  const { debts, loading, addDebt, updateDebt, deleteDebt, payDebt } = useDebts()
+  const { debts, loading, createDebt, changeDebt, payDebt, error } = useDebts()
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Debt | null>(null)
   const [newKind, setNewKind] = useState<DebtKind>('debt')
@@ -35,17 +37,20 @@ export function DebtsPage() {
     setFormOpen(true)
   }
 
-  async function handleDelete(id: string) {
-    if (confirm('Hapus catatan ini?')) await deleteDebt(id)
+  async function handleDelete(d: Debt) {
+    const msg = d.openingId ? ' Transaksi awal juga dibatalkan dan saldo dompet berubah.' : ' Riwayat transaksi lama tetap ada.'
+    if (!confirm('Hapus catatan ini?' + msg)) return
+    try { await changeDebt(d, null) }
+    catch (err) { alert(errorMessage(err, 'Gagal menghapus catatan.')) }
   }
 
   const addButtons = (
-    <div className="grid grid-cols-2 gap-3 w-full">
+    <div className="grid grid-cols-2 max-[360px]:grid-cols-1 gap-3 w-full">
       <button
         onClick={() => openCreate('debt')}
         className="flex items-center justify-center gap-1.5 bg-brand text-white rounded-2xl py-3.5 font-bold border-2 border-border shadow-[0_3px_0_var(--color-ol)]"
       >
-        <Plus className="w-4 h-4" /> Catat hutang
+        <Plus className="w-4 h-4" /> Catat utang
       </button>
       <button
         onClick={() => openCreate('receivable')}
@@ -59,35 +64,31 @@ export function DebtsPage() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="bg-surface border-2 border-border card-shadow rounded-2xl p-4 min-w-0">
+        <div className="bg-surface border-2 border-border card-shadow rounded-2xl p-4 min-w-0 @container">
           <div className="flex items-center gap-2 mb-2">
             <span className="w-7 h-7 rounded-lg bg-expense-soft text-expense flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" strokeWidth={2.4} />
             </span>
-            <span className="text-sm font-semibold text-text-muted">Hutang</span>
+            <span className="text-sm font-semibold text-text-muted">Utang</span>
           </div>
-          <p className="font-num font-bold text-2xl truncate" title={formatRupiah(totalDebt)}>
-            {formatRupiahCompact(totalDebt)}
-          </p>
+          <FitRupiah value={totalDebt} max={24} />
         </div>
-        <div className="bg-surface border-2 border-border card-shadow rounded-2xl p-4 min-w-0">
+        <div className="bg-surface border-2 border-border card-shadow rounded-2xl p-4 min-w-0 @container">
           <div className="flex items-center gap-2 mb-2">
             <span className="w-7 h-7 rounded-lg bg-income-soft text-income flex items-center justify-center">
               <ArrowDownLeft className="w-4 h-4" strokeWidth={2.4} />
             </span>
             <span className="text-sm font-semibold text-text-muted">Piutang</span>
           </div>
-          <p className="font-num font-bold text-2xl truncate" title={formatRupiah(totalReceivable)}>
-            {formatRupiahCompact(totalReceivable)}
-          </p>
+          <FitRupiah value={totalReceivable} max={24} />
         </div>
       </div>
 
-      {loading ? (
+      {error ? <p className="text-expense">{error}</p> : loading ? (
         <p className="text-text-muted text-sm text-center py-10">Memuat...</p>
       ) : debts.length === 0 ? (
         <EmptyState
-          title="Belum ada hutang atau piutang"
+          title="Belum ada utang atau piutang"
           description="Catat di sini supaya tidak ada yang terlupa."
           action={addButtons}
         />
@@ -112,11 +113,12 @@ export function DebtsPage() {
                           isDebtKind ? 'bg-expense-soft text-expense' : 'bg-income-soft text-income'
                         }`}
                       >
-                        {isDebtKind ? 'Hutang' : 'Piutang'}
+                        {isDebtKind ? 'Utang' : 'Piutang'}
                       </span>
                       <p className="font-bold text-lg leading-tight truncate" style={{ fontFamily: 'var(--font-display)' }}>
                         {d.name}
                       </p>
+                      {installment(d) && <p className="text-xs text-warn-text mb-1">Cicilan masuk pengeluaran</p>}
                       {d.notes && <p className="text-sm text-text-muted truncate">{d.notes}</p>}
                     </div>
                     <div className="flex shrink-0 -mr-2 -mt-1">
@@ -130,7 +132,7 @@ export function DebtsPage() {
                       >
                         <Pencil className="w-[18px] h-[18px]" />
                       </button>
-                      <button onClick={() => handleDelete(d.id)} className="p-2 text-text-muted" aria-label={`Hapus ${d.name}`}>
+                      <button onClick={() => handleDelete(d)} className="p-2 text-text-muted" aria-label={`Hapus ${d.name}`}>
                         <Trash2 className="w-[18px] h-[18px]" />
                       </button>
                     </div>
@@ -145,7 +147,7 @@ export function DebtsPage() {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[13px] gap-2">
+                  <div className="flex items-center justify-between text-[13px] gap-2 flex-wrap">
                     {done ? (
                       <span className="text-income font-bold">Lunas</span>
                     ) : (
@@ -175,8 +177,8 @@ export function DebtsPage() {
           initial={editing ?? undefined}
           defaultKind={newKind}
           onSubmit={async (p) => {
-            if (editing) await updateDebt(editing.id, { ...p, status: editing.paidAmount >= p.totalAmount ? 'paid' : 'active' })
-            else await addDebt(p)
+            if (editing) await changeDebt(editing, p)
+            else await createDebt(p)
           }}
         />
       )}

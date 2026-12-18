@@ -39,9 +39,9 @@ export function DailySpending({ monthTx, month, categoryMap }: DailySpendingProp
 
   return (
     <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5 min-w-0">
-      <h2 className="font-bold text-lg">Arus kas harian</h2>
+      <h2 className="font-bold text-lg">Selisih harian</h2>
       {!hasData || !selected ? (
-        <p className="text-sm text-text-muted mt-2">Belum ada transaksi bulan ini.</p>
+        <p className="text-sm text-text-muted mt-2">Belum ada pemasukan atau pengeluaran bulan ini.</p>
       ) : (
         <>
           <p className="text-xs text-text-muted mt-1">

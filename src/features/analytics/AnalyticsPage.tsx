@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, ArrowDown, ArrowUp, Check, TriangleAlert, Lightbulb, TrendingUp, TrendingDown } from 'lucide-react'
-import { useTransactions } from '../transactions/useTransactions'
-import { useCategories } from '../categories/useCategories'
+import { useAnalytics } from './useAnalytics'
 import { DonutChart } from '../../components/charts/DonutChart'
 import { MonthlyBars } from '../../components/charts/MonthlyBars'
 import { CategoryBreakdown } from './CategoryBreakdown'
@@ -10,11 +9,11 @@ import { Celi } from '../../components/ui/Celi'
 import { ChipIcon } from '../../components/ui/CategoryIcon'
 import { Money } from '../../components/ui/Money'
 import { generateMonthlyInsight } from '../../lib/insights'
-import { formatRupiahCompact, monthKey } from '../../lib/format'
+import { formatRupiah, formatRupiahCompact, monthKey } from '../../lib/format'
 import { monthLabel, monthShortLabel, shiftMonth } from '../../lib/period'
 import {
   filterByMonth,
-  needsWantsSplit,
+  expenseSplit,
   percentChange,
   sumByType,
   totalsByCategory,
@@ -23,23 +22,18 @@ import {
 type Tab = 'summary' | 'compare'
 
 export function AnalyticsPage() {
-  const { transactions, loading } = useTransactions()
-  const { categories } = useCategories()
   const [month, setMonth] = useState(monthKey())
   const [tab, setTab] = useState<Tab>('summary')
 
-  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
-  const monthTx = useMemo(() => filterByMonth(transactions, month), [transactions, month])
+  const { transactions, regular: monthTx, loading, error, categoryMap, separate, income, expense } = useAnalytics(month)
   const prevKey = shiftMonth(month, -1)
   const prevTx = useMemo(() => filterByMonth(transactions, prevKey), [transactions, prevKey])
 
-  const income = sumByType(monthTx, 'income')
-  const expense = sumByType(monthTx, 'expense')
   const net = income - expense
 
   const expenseRows = useMemo(() => totalsByCategory(monthTx, categoryMap, 'expense'), [monthTx, categoryMap])
   const incomeRows = useMemo(() => totalsByCategory(monthTx, categoryMap, 'income'), [monthTx, categoryMap])
-  const split = useMemo(() => needsWantsSplit(monthTx, categoryMap), [monthTx, categoryMap])
+  const split = useMemo(() => expenseSplit(monthTx, categoryMap), [monthTx, categoryMap])
 
   const bars = useMemo(() => {
     return Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5)).map((k) => {
@@ -72,17 +66,29 @@ export function AnalyticsPage() {
   const expenseChange = percentChange(expense, prevExpense)
 
   const insight = useMemo(
-    () => generateMonthlyInsight({ income, expense, split, topExpense: expenseRows, expenseChangePct: expenseChange }),
-    [income, expense, split, expenseRows, expenseChange]
+    () => generateMonthlyInsight({ income, expense, split, separate, topExpense: expenseRows, expenseChangePct: expenseChange }),
+    [income, expense, split, separate, expenseRows, expenseChange]
   )
 
   // ---- Tampilan ----
   const pct1 = (n: number) => n.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const flow = income + expense
   const savingsPct = income > 0 ? Math.round((net / income) * 100) : null
-  const needsPct = split.total > 0 ? (split.needs / split.total) * 100 : 0
-  const wantsPct = split.total > 0 ? (split.wants / split.total) * 100 : 0
-  const otherPct = split.total > 0 ? (split.other / split.total) * 100 : 0
+  const allocation = [
+    { label: 'Kebutuhan', value: split.needs, color: 'bg-needs' },
+    { label: 'Keinginan', value: split.wants, color: 'bg-wants' },
+    { label: 'Sosial & Keluarga', value: split.social, color: 'bg-expense' },
+    { label: 'Cicilan belanja', value: split.installments, color: 'bg-sky-400' },
+    { label: 'Tanpa kelompok', value: split.other, color: 'bg-text-faint' },
+  ].filter(r => r.value > 0)
+  const movements = ([
+    ['Tabungan & Investasi', -separate.savings],
+    ['Utang diterima', separate.borrowed],
+    ['Utang dibayar', -separate.repaid],
+    ['Piutang diberikan', -separate.lent],
+    ['Piutang kembali', separate.received],
+  ] as [string, number][]).filter(([,v]) => v !== 0)
+  const cashFlow = movements.reduce((total, [,v]) => total + v, net)
 
   const EMOJI_TAIL = /[\s\p{Extended_Pictographic}\uFE0F\u200D]+$/u
   const EMOJI_HEAD = /^[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/u
@@ -93,21 +99,13 @@ export function AnalyticsPage() {
     '📈': { Icon: TrendingUp, chip: 'bg-warn-soft text-warn-text' },
     '📉': { Icon: TrendingDown, chip: 'bg-income-soft text-income' },
   }
-  function InsightRow({ chip, children }: { chip: React.ReactNode; children: React.ReactNode }) {
-    return (
-      <div className="flex gap-3 items-start">
-        {chip}
-        <p className="text-[14px] leading-snug flex-1 pt-1">{children}</p>
-      </div>
-    )
-  }
   const chipBox = 'w-8 h-8 rounded-lg flex items-center justify-center shrink-0'
 
   return (
     <div className="px-5 pt-5 pb-6">
-      <div className="flex items-center justify-between mb-4 gap-3">
+      <div className="flex items-center justify-between mb-4 gap-3 max-[360px]:flex-wrap">
         <h1 className="text-[28px] font-bold">Ikhtisar</h1>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-[360px]:w-full max-[360px]:justify-between">
           <button onClick={() => setMonth(shiftMonth(month, -1))} className="p-2 text-text" aria-label="Bulan sebelumnya">
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -135,7 +133,7 @@ export function AnalyticsPage() {
         ))}
       </div>
 
-      {loading ? (
+      {error ? <p className="text-expense">{error}</p> : loading ? (
         <p className="text-text-muted text-sm text-center py-10">Memuat...</p>
       ) : tab === 'summary' ? (
         <div className="flex flex-col gap-4">
@@ -178,11 +176,11 @@ export function AnalyticsPage() {
           )}
 
           <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
-            <p className="text-sm text-text-muted mb-1">Arus kas bersih</p>
+            <p className="text-sm text-text-muted mb-1">Selisih pemasukan dan pengeluaran</p>
             <div className={`mb-4 ${net >= 0 ? 'text-income' : 'text-expense'}`}>
               <Money value={net} size={34} showPlus />
             </div>
-            <div className="flex items-center gap-5">
+            <div className="flex items-center gap-4 max-[380px]:flex-col">
               <DonutChart
                 size={150}
                 thickness={22}
@@ -199,52 +197,49 @@ export function AnalyticsPage() {
                   </>
                 }
               />
-              <div className="flex flex-col gap-4 min-w-0 flex-1">
+              <div className="flex flex-col gap-4 min-w-0 flex-1 max-[380px]:flex-row">
                 <Legend dot="bg-income" label="Masuk" value={income} pct={flow > 0 ? (income / flow) * 100 : 0} />
                 <Legend dot="bg-expense" label="Keluar" value={expense} pct={flow > 0 ? (expense / flow) * 100 : 0} />
               </div>
             </div>
           </div>
 
-          <div className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
-            <h2 className="font-bold text-lg mb-4">Kebutuhan vs keinginan</h2>
-            {split.total === 0 ? (
-              <p className="text-sm text-text-muted">Belum ada pengeluaran bulan ini.</p>
-            ) : (
+          {movements.length > 0 && (
+            <section className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
+              <h2 className="font-bold text-lg">Pergerakan saldo lainnya</h2>
+              <p className="text-sm text-text-muted mt-1 mb-3">Transaksi ini dihitung terpisah dari pemasukan dan pengeluaran.</p>
+              {movements.map(([label, value]) => (
+                <div key={label} className="flex justify-between items-center gap-x-2 flex-wrap py-1.5 text-sm">
+                  <span>{label}</span>
+                  <span className={'font-num font-bold ' + (value > 0 ? 'text-income' : 'text-expense')}>
+                    {value > 0 ? '+' : ''}{formatRupiah(value)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex justify-between gap-2 flex-wrap border-t-2 border-dotted border-line pt-3 mt-2 font-bold">
+                <span>Arus kas di Beranda</span><span className="font-num">{formatRupiah(cashFlow)}</span>
+              </div>
+            </section>
+          )}
+
+          <section className="bg-surface border-2 border-border card-shadow rounded-[20px] p-5">
+            <h2 className="font-bold text-lg mb-4">Kelompok pengeluaran</h2>
+            {!split.total ? <p className="text-sm text-text-muted">Belum ada pengeluaran bulan ini.</p> : (
               <>
-                <div className="relative mb-1.5">
-                  <div className="flex h-4 rounded-full overflow-hidden gap-0.5 border-2 border-border bg-surface">
-                    <div className="bg-needs h-full" style={{ width: `${needsPct}%` }} />
-                    <div className="bg-wants h-full" style={{ width: `${wantsPct}%` }} />
-                    {otherPct > 0 && <div className="bg-text-faint h-full" style={{ width: `${otherPct}%` }} />}
-                  </div>
-                  <span className="absolute -top-1.5 h-[26px] w-[2px] bg-text rounded-full" style={{ left: '70%' }} aria-hidden />
+                <div className="flex h-4 rounded-full overflow-hidden gap-0.5 border-2 border-border bg-surface mb-3">
+                  {allocation.map(r => <div key={r.label} className={r.color} style={{ flex: r.value }} />)}
                 </div>
-                <p className="text-[11px] text-text-muted text-right mb-4">Batas ideal keinginan ±30%</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-brand-tint rounded-2xl p-3.5 min-w-0">
-                    <p className="flex items-center gap-1.5 text-xs font-bold text-needs mb-1">
-                      <span className="w-2 h-2 rounded-full bg-needs" /> Kebutuhan
-                    </p>
-                    <p className="font-num font-bold text-xl truncate">{formatRupiahCompact(split.needs)}</p>
-                    <p className="text-xs text-text-muted nowrap-nums">{pct1(needsPct)}%</p>
+                {allocation.map(r => (
+                  <div key={r.label} className="flex items-center gap-x-2 flex-wrap py-1.5 text-sm max-[380px]:grid max-[380px]:grid-cols-[auto_1fr_auto]">
+                    <span className={'w-2.5 h-2.5 rounded-full ' + r.color} />
+                    <span className="mr-auto">{r.label}</span>
+                    <span className="font-num font-bold">{formatRupiah(r.value)}</span>
+                    <span className="text-xs text-text-muted text-right w-12 max-[380px]:col-start-3 max-[380px]:justify-self-end">{pct1(100 * r.value / split.total)}%</span>
                   </div>
-                  <div className="bg-accent/15 rounded-2xl p-3.5 min-w-0">
-                    <p className="flex items-center gap-1.5 text-xs font-bold text-warn-text mb-1">
-                      <span className="w-2 h-2 rounded-full bg-wants" /> Keinginan
-                    </p>
-                    <p className="font-num font-bold text-xl truncate">{formatRupiahCompact(split.wants)}</p>
-                    <p className="text-xs text-text-muted nowrap-nums">{pct1(wantsPct)}%</p>
-                  </div>
-                </div>
-                {split.other > 0 && (
-                  <p className="text-xs text-text-muted mt-3 nowrap-nums">
-                    Tanpa kelompok: {formatRupiahCompact(split.other)} ({pct1(otherPct)}%)
-                  </p>
-                )}
+                ))}
               </>
             )}
-          </div>
+          </section>
 
           <DailySpending monthTx={monthTx} month={month} categoryMap={categoryMap} />
 
@@ -331,6 +326,15 @@ function Legend({ dot, label, value, pct }: { dot: string; label: string; value:
       <p className="text-xs text-text-muted nowrap-nums">
         {pct.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% dari total arus
       </p>
+    </div>
+  )
+}
+
+function InsightRow({ chip, children }: { chip: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3 items-start">
+      {chip}
+      <p className="text-[14px] leading-snug flex-1 pt-1">{children}</p>
     </div>
   )
 }

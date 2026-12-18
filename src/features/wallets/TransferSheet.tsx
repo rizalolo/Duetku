@@ -1,3 +1,4 @@
+import { parseRupiah, errorMessage } from '../../lib/finance'
 import { useState, type FormEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Sheet } from '../../components/ui/Sheet'
@@ -9,7 +10,7 @@ interface TransferSheetProps {
   open: boolean
   onClose: () => void
   wallets: WalletWithBalance[]
-  onSubmit: (payload: Omit<Transfer, 'id' | 'createdAt'>) => Promise<unknown>
+  onSubmit: (payload: Omit<Transfer, 'id' | 'createdAt'>, from: WalletWithBalance) => Promise<unknown>
 }
 
 const fieldBase =
@@ -20,7 +21,7 @@ export function TransferSheet({ open, onClose, wallets, onSubmit }: TransferShee
   const [toId, setToId] = useState(wallets[1]?.id ?? '')
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
-  const [dateStr, setDateStr] = useState(toLocalInputValue(Date.now()))
+  const [dateStr, setDateStr] = useState(() => toLocalInputValue(Date.now()))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -28,8 +29,8 @@ export function TransferSheet({ open, onClose, wallets, onSubmit }: TransferShee
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const parsed = Number(amount.replace(/\D/g, ''))
-    if (!fromId || !toId) return setError('Pilih dompet asal dan tujuan')
+    const parsed = parseRupiah(amount)
+    if (!from || !wallets.some(w => w.id === toId)) return setError('Pilih dompet asal dan tujuan')
     if (fromId === toId) return setError('Dompet asal dan tujuan tidak boleh sama')
     if (!parsed || parsed <= 0) return setError('Jumlah harus lebih dari 0')
     if (from && parsed > from.balance) {
@@ -41,11 +42,11 @@ export function TransferSheet({ open, onClose, wallets, onSubmit }: TransferShee
     setSaving(true)
     setError(null)
     try {
-      await onSubmit({ fromWalletId: fromId, toWalletId: toId, amount: parsed, note: note.trim(), date })
+      await onSubmit({ fromWalletId: fromId, toWalletId: toId, amount: parsed, note: note.trim(), date }, from)
       onClose()
     } catch (err) {
       console.error(err)
-      setError('Gagal menyimpan. Coba lagi.')
+      setError(errorMessage(err))
     } finally {
       setSaving(false)
     }

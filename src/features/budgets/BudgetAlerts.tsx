@@ -7,12 +7,12 @@ const NUMBER_WORDS = ['Nol', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tu
 
 /** Kartu peringatan di Beranda untuk anggaran yang hampir/sudah melewati limit bulan ini. */
 export function BudgetAlerts() {
-  const { budgets, daysLeft } = useBudgets()
+  const { budgets, daysLeft, loading, error } = useBudgets()
   const alerts = budgets
     .filter((b) => b.limitAmount > 0 && budgetStatus(b.percentage) !== 'ok')
     .sort((a, b) => b.percentage - a.percentage)
 
-  if (alerts.length === 0) return null
+  if (loading || error || alerts.length === 0) return null
 
   const over = alerts.filter((b) => budgetStatus(b.percentage) === 'over').length
   const n = alerts.length

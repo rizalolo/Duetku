@@ -35,14 +35,10 @@ const MAP: Record<string, IconCmp> = {
 // referensi agar HandCoins tidak dianggap tak terpakai bila nanti dipakai di pemetaan
 void HandCoins
 
-export function resolveIcon(emoji: string): IconCmp {
-  const key = emoji.replace(/\uFE0F/g, '')
-  return MAP[key] ?? Tag
-}
-
 /** Hanya glyph garis (tanpa chip) */
 export function IconGlyph({ icon, className = 'w-5 h-5' }: { icon: string; className?: string }) {
-  const Cmp = resolveIcon(icon)
+  const key = icon.replace(/\uFE0F/g, '')
+  const Cmp = MAP[key] ?? Tag
   return <Cmp className={className} strokeWidth={1.9} aria-hidden />
 }
 
@@ -55,6 +51,10 @@ const SIZES = {
 /** Warna chip: kebutuhan (teal), keinginan (emas), pemasukan (hijau), netral (default) */
 const TONES = {
   neutral: 'bg-brand-soft text-brand-ink',
+  social: 'bg-expense-soft text-expense',
+  savings: 'bg-income-soft text-income',
+  debt: 'bg-warn-soft text-warn-text',
+  receivable: 'bg-brand-soft text-brand-ink',
   needs: 'bg-brand-soft text-brand-ink',
   wants: 'bg-accent/35 text-text',
   income: 'bg-income-soft text-income',
